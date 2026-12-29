@@ -60,3 +60,37 @@ def test_replayed_precipitation_fills_day_week_and_rate(station: WeatherStation)
     assert data.precipitation_today == 1.5
     assert data.precipitation_rate == 0.5
     assert data.precipitation_active is True
+
+
+def test_apparent_temperature_uses_the_mean_wind(station: WeatherStation) -> None:
+    """A gust shows partly and fades without a new reading; the wind speed itself stays the current one."""
+    station.update(Source.TEMPERATURE, 0, NOON)
+    station.update(Source.HUMIDITY, 80, NOON)
+    station.update(Source.WIND_SPEED, 10 / 3.6, NOON)
+    start = NOON + timedelta(minutes=10)
+    station.update(Source.WIND_SPEED, 30 / 3.6, start)
+    assert station.snapshot(start, {}).apparent_temperature == -3.3
+
+    end = start + timedelta(minutes=1)
+    station.advance(end)
+    during = station.snapshot(end, {})
+    assert during.apparent_temperature == -5.2
+    assert during.wind_speed == 30 / 3.6
+
+    station.update(Source.WIND_SPEED, 10 / 3.6, end)
+    later = end + timedelta(minutes=2)
+    station.advance(later)
+    assert station.snapshot(later, {}).apparent_temperature == -3.3
+
+
+def test_apparent_temperature_needs_a_current_wind_reading(station: WeatherStation) -> None:
+    """The mean does not outlive the sensor, and starts over when it returns."""
+    station.update(Source.TEMPERATURE, 0, NOON)
+    station.update(Source.HUMIDITY, 80, NOON)
+    station.update(Source.WIND_SPEED, 30 / 3.6, NOON)
+    minute = timedelta(minutes=1)
+    station.update(Source.WIND_SPEED, None, NOON + minute)
+    assert station.snapshot(NOON + minute, {}).apparent_temperature is None
+
+    station.update(Source.WIND_SPEED, 10 / 3.6, NOON + minute)
+    assert station.snapshot(NOON + minute, {}).apparent_temperature == -3.3

@@ -123,6 +123,47 @@ class SampledHistory:
         self._samples = _samples(stored)
 
 
+class RollingMean:
+    """Mean over a sliding window, weighted by how long each value held."""
+
+    def __init__(self, window: float) -> None:
+        """Set up an empty window of the given length in seconds."""
+        self._window = window
+        self._samples: list[Sample] = []
+
+    def add(self, time: float, value: float) -> None:
+        """Record a value that holds from now on."""
+        if self._samples and self._samples[-1][1] == value:
+            return
+        self._samples.append((time, value))
+        # The value that held when the window began stays.
+        keep_from = max(0, bisect_right(self._samples, time - self._window, key=_time) - 1)
+        del self._samples[:keep_from]
+
+    def clear(self) -> None:
+        """Forget everything, so that a time without values does not count."""
+        self._samples.clear()
+
+    def mean(self, time: float) -> float | None:
+        """
+        Read the mean of the window that ends at the given time.
+
+        Returns:
+            The mean of the part of the window that is covered, or None without any value.
+
+        """
+        if not self._samples:
+            return None
+        start = time - self._window
+        ends = [*(sample[0] for sample in self._samples[1:]), time]
+        total = duration = 0.0
+        for (begin, value), end in zip(self._samples, ends, strict=True):
+            held = max(0.0, end - max(begin, start))
+            total += value * held
+            duration += held
+        return total / duration if duration else self._samples[-1][1]
+
+
 def _time(sample: Sample) -> float:
     return sample[0]
 

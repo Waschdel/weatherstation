@@ -2,7 +2,7 @@
 
 import pytest
 
-from custom_components.weatherstation.logic.history import RollingExtremes, SampledHistory
+from custom_components.weatherstation.logic.history import RollingExtremes, RollingMean, SampledHistory
 
 pytestmark = pytest.mark.unit
 
@@ -54,3 +54,29 @@ def test_history_drops_what_nobody_can_ask_for() -> None:
 
     assert history.dump()[0][0] == 150
     assert history.value_at(150) == 150
+
+
+def test_mean_weighs_values_by_how_long_they_held() -> None:
+    """A short gust counts for as long as it lasted and leaves the window again."""
+    mean = RollingMean(window=120)
+    assert mean.mean(0) is None
+    mean.add(0, 10)
+    assert mean.mean(0) == 10
+    mean.add(600, 30)
+    assert mean.mean(600) == 10
+    mean.add(660, 10)
+
+    assert mean.mean(660) == 20
+    assert mean.mean(720) == 20
+    assert mean.mean(750) == 15
+    assert mean.mean(780) == 10
+
+
+def test_mean_starts_over_after_a_time_without_values() -> None:
+    """What was measured before the gap no longer counts."""
+    mean = RollingMean(window=120)
+    mean.add(0, 30)
+    mean.clear()
+    mean.add(60, 10)
+
+    assert mean.mean(90) == 10

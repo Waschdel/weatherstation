@@ -6,11 +6,13 @@ from itertools import pairwise
 from typing import Any
 
 from .formulas import apparent_temperature, compass_point
-from .history import RollingExtremes, SampledHistory
+from .history import RollingExtremes, RollingMean, SampledHistory
 from .model import Source, WeatherData
 from .precipitation import PrecipitationTracker
 
 EXTREMES_WINDOW = timedelta(hours=24).total_seconds()
+# Long enough to dampen a single outlier, short enough for a gust to be felt.
+WIND_MEAN_WINDOW = timedelta(minutes=2).total_seconds()
 MAX_PRESSURE_HOURS = 24
 HISTORY_STEP = timedelta(minutes=5)
 PRESSURE_MAX_GAP = timedelta(minutes=30).total_seconds()
@@ -34,6 +36,7 @@ class WeatherStation:
         self._pressure = SampledHistory(
             timedelta(hours=MAX_PRESSURE_HOURS).total_seconds(), HISTORY_STEP.total_seconds(), PRESSURE_MAX_GAP
         )
+        self._wind = RollingMean(WIND_MEAN_WINDOW)
         self._precipitation = PrecipitationTracker(dry_after.total_seconds())
 
     def update(self, source: Source, value: float | None, now: datetime) -> None:
@@ -42,6 +45,8 @@ class WeatherStation:
             self._readings.pop(source, None)
             if source is Source.PRECIPITATION:
                 self._precipitation.interrupt()
+            elif source is Source.WIND_SPEED:
+                self._wind.clear()
             return
         self._readings[source] = value
         self._record(source, value, now)
@@ -82,6 +87,8 @@ class WeatherStation:
                 self._pressure.add(now.timestamp(), value)
             case Source.PRECIPITATION:
                 self._precipitation.read(now, value)
+            case Source.WIND_SPEED:
+                self._wind.add(now.timestamp(), value)
 
     def snapshot(self, now: datetime, display_units: Mapping[Source, str]) -> WeatherData:
         """
@@ -99,8 +106,9 @@ class WeatherStation:
         wind_direction = self._readings.get(Source.WIND_DIRECTION)
 
         apparent = None
-        if temperature is not None and humidity is not None and wind_speed is not None:
-            apparent = apparent_temperature(temperature, humidity, wind_speed)
+        mean_wind_speed = self._wind.mean(now.timestamp())
+        if temperature is not None and humidity is not None and mean_wind_speed is not None:
+            apparent = apparent_temperature(temperature, humidity, mean_wind_speed)
 
         earlier = self._pressure.value_at(now.timestamp() - self._pressure_period)
         minimum, maximum = self._extremes.extremes(now.timestamp()) or (None, None)

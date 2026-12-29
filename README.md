@@ -48,16 +48,16 @@ values from them. It works locally, needs no account, and is set up in the UI.
 
 Every sensor is optional. A computed value is created when all the sensors it needs are selected:
 
-| Computed value                         | Needs                             | How it is computed                                                      |
-| -------------------------------------- | --------------------------------- | ----------------------------------------------------------------------- |
-| Apparent temperature                   | Temperature, humidity, wind speed | From vapour pressure and wind, see [the formula](#the-formula)          |
-| Minimum and maximum temperature (24 h) | Temperature                       | Over the last 24 hours, not since midnight                              |
-| Air pressure change                    | Air pressure                      | Compared with 3 hours ago; 1 to 24 hours can be set                     |
-| Precipitation rate                     | Precipitation                     | Amount of the last 60 minutes, in mm/h                                  |
-| Precipitation today                    | Precipitation                     | Since midnight                                                          |
-| Precipitation this week                | Precipitation                     | Since Monday, midnight                                                  |
-| Rain                                   | Precipitation                     | On when the rain gauge rises, off after 15 minutes; 1 to 180 can be set |
-| Wind compass point                     | Wind direction                    | One of 16 directions, such as NNE                                       |
+| Computed value                         | Needs                             | How it is computed                                                        |
+| -------------------------------------- | --------------------------------- | ------------------------------------------------------------------------- |
+| Apparent temperature                   | Temperature, humidity, wind speed | Wind chill when cold, Steadman when warm, see [the formula](#the-formula) |
+| Minimum and maximum temperature (24 h) | Temperature                       | Over the last 24 hours, not since midnight                                |
+| Air pressure change                    | Air pressure                      | Compared with 3 hours ago; 1 to 24 hours can be set                       |
+| Precipitation rate                     | Precipitation                     | Amount of the last 60 minutes, in mm/h                                    |
+| Precipitation today                    | Precipitation                     | Since midnight                                                            |
+| Precipitation this week                | Precipitation                     | Since Monday, midnight                                                    |
+| Rain                                   | Precipitation                     | On when the rain gauge rises, off after 15 minutes; 1 to 180 can be set   |
+| Wind compass point                     | Wind direction                    | One of 16 directions, such as NNE                                         |
 
 The selected sensors themselves also appear on the weather station device. You choose the units for temperature, air
 pressure, precipitation and wind speed; values are converted, whatever your sensors report. The interface is available in English and
@@ -128,12 +128,28 @@ Give the station a name and select its sensors. At least one is required. Then s
 
 ### The formula
 
+Up to 10 °C, the apparent temperature is the JAG/TI wind chill, with the wind speed v in km/h:
+
 ```text
-e  = humidity / 100 × 6.105 × exp(17.27 × T / (237.7 + T))
-AT = T + 0.348 × e − 0.7 × wind speed − 4.25
+WCT = 13.12 + 0.6215 × T − 11.37 × v^0.16 + 0.3965 × T × v^0.16
 ```
 
-T is in °C and the wind speed in m/s; other units are converted first. 20 °C, 50 % and 2 m/s give 18.4 °C.
+This formula is made for 4.8 km/h or more. Below that, the value runs evenly from the air temperature in calm air to
+the wind chill at 4.8 km/h.
+
+From 15 °C, it is Steadman's apparent temperature in the version without solar radiation, with the wind speed ws in
+m/s:
+
+```text
+e  = humidity / 100 × 6.105 × exp(17.27 × T / (237.7 + T))
+AT = T + 0.33 × e − 0.7 × ws − 4.00
+```
+
+Between 10 and 15 °C, one gradually replaces the other, so the value does not jump. T is in °C; other units are
+converted first. 20 °C, 50 % and 2 m/s give 18.4 °C; 0 °C and 30 km/h give −6.5 °C.
+
+Both use the mean wind speed of the last 2 minutes, so that a gust is noticeable but a single reading does not make the
+value jump. The wind speed sensor itself shows the current reading.
 
 ## Changing a station
 
