@@ -1,19 +1,19 @@
-# Getting Started with Integration Blueprint
+# Getting Started with Weatherstation
 
-This guide will help you install and set up the Integration Blueprint custom integration for Home Assistant.
+This guide installs Weatherstation and combines your weather sensors into one device.
 
 ## Prerequisites
 
 - Home Assistant 2026.12.0 or newer
-- Network connectivity to [external service/device]
+- At least one sensor for temperature, humidity, air pressure, precipitation, wind speed or wind direction
 
 ## Installation
 
 ### Via the Marketplace (recommended)
 
 1. Go to **Settings** → **Marketplace**
-2. Add this repository as a custom repository: `https://github.com/jpawlowski/ha-integration-blueprint`, category "Integration". The Marketplace asks you to connect a GitHub account for repositories outside its catalog.
-3. Open "Integration Blueprint" and click "Download"
+2. Add this repository as a custom repository: `https://github.com/Waschdel/weatherstation`, category "Integration". The Marketplace asks you to connect a GitHub account for repositories outside its catalog.
+3. Open "Weatherstation" and click "Download"
 
 A restart is not needed for the first installation; updates and removal ask for one.
 
@@ -21,165 +21,32 @@ An installation made through HACS earlier carries over to the Marketplace on its
 
 ### Manual Installation
 
-1. Download `ha_integration_domain.zip` from the [latest release](https://github.com/jpawlowski/ha-integration-blueprint/releases)
-2. Unpack it into a new folder `custom_components/ha_integration_domain/` in your Home Assistant configuration directory; its files are at the root of the archive
+1. Download `weatherstation.zip` from the [latest release](https://github.com/Waschdel/weatherstation/releases)
+2. Unpack it into a new folder `custom_components/weatherstation/` in your Home Assistant configuration directory; its files are at the root of the archive
 3. Restart Home Assistant
 
-## Initial Setup
+## Create a weather station
 
-After installation, add the integration:
+1. Go to **Settings** → **Devices & services** → **Helpers**
+2. Select **Create helper** and choose "Weatherstation"
+3. Enter a name and select your sensors; leave out what you do not have
+4. Select the units to show the values in; the units of your sensors are preselected
 
-1. Go to **Settings** → **Devices & Services**
-2. Click **+ Add Integration**
-3. Search for "Integration Blueprint"
-4. Follow the configuration steps:
+The new device shows the selected sensors and every value that can be computed from them. Which value needs which
+sensor is listed in the [configuration reference](./CONFIGURATION.md#computed-values).
 
-### Step 1: Connection Information
-
-Enter the required connection details:
-
-- **Host/IP Address:** The hostname or IP address of your device/service
-- **API Key/Token:** Your authentication credentials (if applicable)
-- **Port:** Connection port (default: 8080)
-
-Click **Submit** to test the connection.
-
-### Step 2: Configuration Options
-
-Configure optional settings:
-
-- **Name:** Friendly name for this integration instance
-
-Click **Submit** to complete setup.
-
-## What Gets Created
-
-After successful setup, the integration creates:
-
-### Devices
-
-- **Device Name:** Main device representing your connected service/hardware
-  - Model information
-  - Software version
-  - Configuration URL (link to device web interface)
-
-### Entities
-
-The following entities are automatically created:
-
-#### Sensors
-
-- `sensor.<device_name>_<sensor_name>` - Descriptive sensor measurements
-- More sensors as applicable to your setup
-
-#### Binary Sensors
-
-- `binary_sensor.<device_name>_<sensor_name>` - On/off status indicators
-
-#### Switches
-
-- `switch.<device_name>_<switch_name>` - Controllable on/off switches
-
-#### Other Platforms
-
-Additional entities may be created depending on your device capabilities.
-
-## First Steps
-
-### Dashboard Cards
-
-Add entities to your dashboard:
-
-1. Go to your dashboard
-2. Click **Edit Dashboard** → **Add Card**
-3. Choose card type (e.g., "Entities", "Glance")
-4. Select entities from "Integration Blueprint"
-
-Example entities card:
-
-```yaml
-type: entities
-title: Integration Blueprint
-entities:
-  - sensor.device_name_sensor
-  - binary_sensor.device_name_connectivity
-  - switch.device_name_switch
-```
-
-### Automations
-
-Use the integration in automations:
-
-**Example - Trigger on sensor change:**
-
-```yaml
-automation:
-  - alias: "React to sensor value"
-    trigger:
-      - trigger: state
-        entity_id: sensor.device_name_sensor
-    action:
-      - action: notify.notify
-        data:
-          message: "Sensor changed to {{ trigger.to_state.state }}"
-```
-
-**Example - Control switch based on time:**
-
-```yaml
-automation:
-  - alias: "Turn on in morning"
-    trigger:
-      - trigger: time
-        at: "07:00:00"
-    action:
-      - action: switch.turn_on
-        target:
-          entity_id: switch.device_name_switch
-```
-
-## Troubleshooting
-
-### Connection Failed
-
-If setup fails with connection errors:
-
-1. Verify the host/IP address is correct and reachable
-2. Check that the API key/token is valid
-3. Ensure no firewall is blocking the connection
-4. Check Home Assistant logs for detailed error messages
-
-### Entities Not Updating
-
-If entities show "Unavailable" or don't update:
-
-1. Check that the device/service is online
-2. Verify API credentials haven't expired
-3. Review logs: **Settings** → **System** → **Logs**
-4. Try reloading the integration
-
-### Debug Logging
-
-Enable debug logging to troubleshoot issues:
-
-```yaml
-logger:
-  default: warning
-  logs:
-    custom_components.ha_integration_domain: debug
-```
-
-Add this to `configuration.yaml`, restart, and reproduce the issue. Check logs for detailed information.
+The values are filled from the history Home Assistant already recorded for your sensors. Without recorded history, the
+air pressure change stays unknown until enough has been collected, 3 hours by default.
 
 ## Next Steps
 
 - See [CONFIGURATION.md](./CONFIGURATION.md) for detailed configuration options
 - See [EXAMPLES.md](./EXAMPLES.md) for more automation examples
-- Report issues at [GitHub Issues](https://github.com/jpawlowski/ha-integration-blueprint/issues)
+- Report issues at [GitHub Issues](https://github.com/Waschdel/weatherstation/issues)
 
 ## Support
 
 For help and discussion:
 
-- [GitHub Discussions](https://github.com/jpawlowski/ha-integration-blueprint/discussions)
+- [GitHub Discussions](https://github.com/Waschdel/weatherstation/discussions)
 - [Home Assistant Community Forum](https://community.home-assistant.io/)

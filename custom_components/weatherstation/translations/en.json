@@ -1,0 +1,158 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Set up a weather station",
+        "description": "Select the sensors your weather station consists of. Leave out what you do not have; values that need it are then not created.",
+        "data": {
+          "name": "Name",
+          "temperature": "Temperature",
+          "humidity": "Humidity",
+          "pressure": "Air pressure",
+          "precipitation": "Precipitation",
+          "wind_speed": "Wind speed",
+          "wind_direction": "Wind direction",
+          "pressure_change_hours": "Period for the pressure change",
+          "dry_after_minutes": "Dry after"
+        },
+        "data_description": {
+          "name": "The name of the weather station device.",
+          "temperature": "Used for the temperature, its 24-hour minimum and maximum, and the apparent temperature.",
+          "humidity": "Relative humidity in percent, used for the apparent temperature.",
+          "pressure": "Used for the air pressure and its change.",
+          "precipitation": "A rain gauge whose value only ever increases. Used for all rain values.",
+          "wind_speed": "Used for the wind speed and the apparent temperature.",
+          "wind_direction": "Direction in degrees, also shown as a compass point.",
+          "pressure_change_hours": "The pressure change compares the current value with the one this many hours ago.",
+          "dry_after_minutes": "The rain is considered over once the rain gauge has not risen for this long. A short time detects the end sooner, but makes the sensor flicker in light rain."
+        }
+      },
+      "reconfigure": {
+        "title": "Change the sensors",
+        "description": "Select the sensors {name} consists of. When you replace a sensor, its values are computed from the new sensor's recorded history.",
+        "data": {
+          "temperature": "Temperature",
+          "humidity": "Humidity",
+          "pressure": "Air pressure",
+          "precipitation": "Precipitation",
+          "wind_speed": "Wind speed",
+          "wind_direction": "Wind direction"
+        },
+        "data_description": {
+          "temperature": "Used for the temperature, its 24-hour minimum and maximum, and the apparent temperature.",
+          "humidity": "Relative humidity in percent, used for the apparent temperature.",
+          "pressure": "Used for the air pressure and its change.",
+          "precipitation": "A rain gauge whose value only ever increases. Used for all rain values.",
+          "wind_speed": "Used for the wind speed and the apparent temperature.",
+          "wind_direction": "Direction in degrees, also shown as a compass point."
+        }
+      },
+      "units": {
+        "title": "Select the units",
+        "description": "Select the units your weather station shows its values in. They are converted from the units of your sensors.",
+        "data": {
+          "temperature_unit": "Temperature unit",
+          "pressure_unit": "Air pressure unit",
+          "precipitation_unit": "Precipitation unit",
+          "wind_speed_unit": "Wind speed unit"
+        },
+        "data_description": {
+          "temperature_unit": "Also used for the apparent, minimum and maximum temperature.",
+          "pressure_unit": "Also used for the air pressure change.",
+          "precipitation_unit": "Also used for today and this week. The rate is shown in in/h for inches, otherwise in mm/h.",
+          "wind_speed_unit": "Beaufort shows whole wind force numbers."
+        }
+      }
+    },
+    "error": {
+      "no_sources": "Select at least one sensor.",
+      "not_numeric": "This sensor does not report a number.",
+      "unsupported_unit": "This sensor reports a unit that cannot be converted."
+    },
+    "abort": {
+      "already_configured": "A weather station with exactly these sensors already exists.",
+      "reconfigure_successful": "The weather station was changed."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Weather station options",
+        "data": {
+          "pressure_change_hours": "Period for the pressure change",
+          "dry_after_minutes": "Dry after",
+          "temperature_unit": "Temperature unit",
+          "pressure_unit": "Air pressure unit",
+          "precipitation_unit": "Precipitation unit",
+          "wind_speed_unit": "Wind speed unit"
+        },
+        "data_description": {
+          "pressure_change_hours": "The pressure change compares the current value with the one this many hours ago.",
+          "dry_after_minutes": "The rain is considered over once the rain gauge has not risen for this long. A short time detects the end sooner, but makes the sensor flicker in light rain.",
+          "temperature_unit": "Also used for the apparent, minimum and maximum temperature.",
+          "pressure_unit": "Also used for the air pressure change.",
+          "precipitation_unit": "Also used for today and this week. The rate is shown in in/h for inches, otherwise in mm/h.",
+          "wind_speed_unit": "Beaufort shows whole wind force numbers."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "precipitation_active": {
+        "name": "Rain",
+        "state": {
+          "off": "Dry",
+          "on": "Raining"
+        }
+      }
+    },
+    "sensor": {
+      "apparent_temperature": {
+        "name": "Apparent temperature"
+      },
+      "precipitation": {
+        "name": "Total precipitation"
+      },
+      "precipitation_rate": {
+        "name": "Precipitation rate"
+      },
+      "precipitation_today": {
+        "name": "Precipitation today"
+      },
+      "precipitation_week": {
+        "name": "Precipitation this week"
+      },
+      "pressure_change": {
+        "name": "Air pressure change"
+      },
+      "temperature_max_24h": {
+        "name": "Maximum temperature (24 h)"
+      },
+      "temperature_min_24h": {
+        "name": "Minimum temperature (24 h)"
+      },
+      "wind_direction_name": {
+        "name": "Wind compass point",
+        "state": {
+          "n": "N",
+          "nne": "NNE",
+          "ne": "NE",
+          "ene": "ENE",
+          "e": "E",
+          "ese": "ESE",
+          "se": "SE",
+          "sse": "SSE",
+          "s": "S",
+          "ssw": "SSW",
+          "sw": "SW",
+          "wsw": "WSW",
+          "w": "W",
+          "wnw": "WNW",
+          "nw": "NW",
+          "nnw": "NNW"
+        }
+      }
+    }
+  }
+}

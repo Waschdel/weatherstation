@@ -1,58 +1,44 @@
 # Architecture Overview
 
-This document describes the technical architecture of the Integration Blueprint custom component for Home Assistant.
+This document describes the technical architecture of the Weatherstation custom component for Home Assistant.
 
 ## Directory Structure
 
 ```text
-custom_components/ha_integration_domain/
-├── __init__.py              # Integration setup and unload
+custom_components/weatherstation/
+├── __init__.py              # Setup, unload and removal of an entry
 ├── config_flow.py           # Config flow entry point
-├── const.py                 # Constants and configuration keys
-├── coordinator/             # Data update coordinator package
-│   ├── __init__.py          # Exports IntegrationBlueprintDataUpdateCoordinator
-│   └── base.py              # Main coordinator class
-├── data.py                  # Data classes and type definitions
+├── const.py                 # Option keys and defaults
+├── data.py                  # Runtime data type
 ├── diagnostics.py           # Diagnostic data for troubleshooting
-├── entity/                  # Base entity package
-│   ├── __init__.py          # Exports IntegrationBlueprintEntity
-│   └── base.py              # Base entity class implementation
-├── icons.json               # Entity and service action icons
+├── icons.json               # Entity icons
 ├── manifest.json            # Integration metadata
-├── repairs.py               # Repair flows for fixing issues
-├── services.yaml            # Service action definitions (legacy filename)
-├── api/                     # External API communication
-│   ├── __init__.py
-│   └── client.py            # API client implementation
-├── config_flow_handler/     # Config flow implementation
-│   ├── __init__.py          # Package exports
-│   ├── config_flow.py       # Main config flow (user, reauth, reconfigure)
+├── logic/                   # Computation, without Home Assistant
+│   ├── model.py             # Source and WeatherData
+│   ├── formulas.py          # Apparent temperature, compass point
+│   ├── history.py           # Rolling extremes, sampled history
+│   ├── precipitation.py     # Amounts from the precipitation counter
+│   └── station.py           # Combines all of it into one snapshot
+├── coordinator/
+│   ├── base.py              # Listeners, storage, handing over snapshots
+│   └── recorded.py          # Past states from the recorder
+├── config_flow_handler/
+│   ├── config_flow.py       # User setup and reconfigure
 │   ├── options_flow.py      # Options flow
 │   ├── schemas/             # probatio schemas
-│   │   ├── __init__.py      # Schema exports
-│   │   ├── config.py        # Config flow schemas
-│   │   └── options.py       # Options flow schemas
-│   └── validators/          # Input validation
-│       ├── __init__.py      # Validator exports
-│       └── credentials.py   # Credential validation
-├── service_actions/         # Service action implementations
-│   ├── __init__.py          # Registration in async_setup()
-│   └── refresh_data.py      # The refresh_data handler
-├── translations/            # Localization files
-│   └── en.json              # English translations
-└── <platform>/              # Platform-specific implementations
-    ├── __init__.py          # Platform setup and PARALLEL_UPDATES
-    └── <entity>.py          # Entity descriptions and entity class
+│   └── validators/          # Checks on the selected sensors
+├── entity/                  # Base entity
+├── entity_utils/
+│   └── sources.py           # Which entities the selected sensors allow
+├── utils/
+│   ├── readings.py          # Reading a source state, unit conversion
+│   └── units.py             # Units a station can show its values in
+├── binary_sensor/           # Precipitation active
+├── sensor/                  # Measured and computed sensors
+└── translations/            # en.json, de.json
 ```
 
-`entity_utils/` and `utils/` are part of the permitted package set in
-[`AGENTS.md`](../../AGENTS.md) but do not exist until something needs them — an entity helper
-used by three or more entity classes, or an integration-wide utility.
-
-Two more appear only for integrations that need them: `logic/`, for a data model and computation that need no Home
-Assistant, and `coordinator/sources/`, for one adapter per source once the integration reads the same data from two
-or more sources. Both are designed so that code can leave the integration later without being restructured first:
-see [Moving code into a library](#moving-code-into-a-library).
+There is no `api/`: the integration fetches nothing and computes from other entities' states.
 
 ## Core Components
 
@@ -60,71 +46,43 @@ see [Moving code into a library](#moving-code-into-a-library).
 
 **Directory:** `coordinator/`
 
-The coordinator fetches the device state once per interval and hands the same payload to every
-entity, so no entity ever calls the API itself.
+`WeatherstationDataUpdateCoordinator` has no polling interval. It recomputes when
 
-**Core functionality:**
+- a source sensor changes state (`async_track_state_change_event`), and
+- a minute begins (`async_track_time_change`), because values leave the 24-hour and 60-minute windows, the precipitation ends
+  and a new day starts without any sensor changing.
 
-- A fixed one-hour update interval (`UPDATE_INTERVAL`), chosen by the developer rather than the user
-- Translation of API client exceptions into `ConfigEntryAuthFailed` and `UpdateFailed`
-- Raising and clearing the repair issue for the deprecated API version
+An unchanged snapshot is not handed to the entities. When a source sensor's entity ID changes, the coordinator updates
+the entry and reloads it.
 
-**Key class:** `IntegrationBlueprintDataUpdateCoordinator` (exported from `coordinator/__init__.py`)
+**Storage:** The histories are kept in `.storage/weatherstation.<entry_id>`. They are written at most 15 minutes after
+a change, when Home Assistant stops, and when the entry unloads. The file records which entity each history came from;
+a history whose source sensor was replaced is not restored.
 
-Retries and backoff are **not** implemented here. Home Assistant already retries `UpdateFailed`
-with exponential backoff, and failures are logged by Home Assistant, not by the coordinator.
-
-**Design rationale:**
-
-The coordinator is a package rather than a single file so that transform helpers, a cache or a
-push listener can be added as separate modules once they are needed — each staying under the
-200–400 line guideline and testable on its own.
-
-### Computed values
-
-An integration that derives its values from other entities' states or from the clock has no `api/`, but it keeps the
-coordinator: entities still read `coordinator.data`, and nothing else changes for them. The coordinator is created
-with `update_interval=None`, and its `_async_update_data` computes the first value, which
-`async_config_entry_first_refresh()` needs at setup. From then on a state-change listener
-(`async_track_state_change_event`) or a time listener (`async_track_point_in_utc_time`, `async_track_time_change`) —
-registered through `entry.async_on_unload()` so it goes away with the entry — calls the computation in `logic/` and
-passes the result to `async_set_updated_data()`.
-
-Polling instead would recompute on a timer whether or not an input changed, and replacing the coordinator with the
-listener alone would leave every entity reaching for its own copy of the inputs.
-
-### API Client
-
-**Directory:** `api/`
-
-Handles all communication with external APIs or devices. Implements:
-
-- Async HTTP requests using `aiohttp`
-- Connection management and timeouts
-- Authentication handling
-- Error translation to custom exceptions
-
-It imports nothing from `homeassistant` or the rest of the integration, so it can become a library unchanged
-([Moving code into a library](#moving-code-into-a-library)).
-
-**Key class:** `IntegrationBlueprintApiClient`
+**Recorded history:** For a source without a stored history, at setup or after its sensor was replaced,
+`coordinator/recorded.py` reads its past states once from the recorder and `WeatherStation.replay()` runs them through
+the same computation as live readings. Nothing is read from the recorder afterwards, so the integration also works
+without it.
 
 ### Logic
 
-**Directory:** `logic/` (only when the integration computes something)
+**Directory:** `logic/`
 
-The data model the coordinator hands to the entities, and every computation on it. No `homeassistant` import and no
-I/O, so it is tested without a running instance and can be shared with another integration as a library. The
-coordinator and the service actions call it; entities read its results through `coordinator.data`.
+No `homeassistant` import, no I/O and no clock: every time is a parameter. `WeatherStation` takes readings in °C, %,
+hPa, mm, m/s and degrees and returns a `WeatherData` snapshot.
 
-### Sources
+- `RollingExtremes` keeps only samples that can still become the minimum or maximum.
+- `SampledHistory` keeps one pressure sample per five minutes for 24 hours, whatever period is configured, so a longer
+  period has its history right away. It interpolates holes of up to 30 minutes.
+- `PrecipitationTracker` compares counter readings. A drop is a restarted counter, not precipitation. If the old level returns in one
+  step, the drop was a glitch and only the rise above that level counts. Precipitation after an interruption counts for the day
+  and the week; for the rate only if the interruption was shorter than an hour; never as active now.
 
-**Directory:** `coordinator/sources/` (only with two or more sources)
+### Units
 
-When the same data comes from interchangeable sources, one adapter per source translates it into the `logic/` model
-behind a single interface, so the coordinator and the entities never learn which source an entry uses. The adapters
-sit beside the coordinator rather than in `api/` because they may need `hass`; the clients may not. The shape is in
-[`blueprint.coordinator`](../../.agents/instructions/blueprint.coordinator.instructions.md#several-sources).
+Everything is computed and handed over in the native units of `WeatherData`. The units selected in the flow are only
+suggested to Home Assistant, which converts the state. Because Home Assistant stores a suggested unit once, when it
+first registers a sensor, `sensor/__init__.py` updates the stored one when the selection changes.
 
 ### Config Flow
 
@@ -133,27 +91,14 @@ sit beside the coordinator rather than in `api/` because they may need `hass`; t
 Implements the configuration UI for adding and configuring the integration. The package
 is organized modularly to support complex flows without becoming monolithic.
 
-**Structure:**
-
-- `config_flow.py`: Main flow (user setup, reauth, reconfigure)
-- `options_flow.py`: Options flow for post-setup configuration
-- `schemas/`: probatio schemas for all forms
-- `validators/`: Validation logic separated from flow logic
-
-**Supported flows:**
-
-- Initial user setup with validation
-- Options flow for the filter replacement threshold
-- Reauthentication flow for expired credentials
-- Reconfiguration of the stored credentials
-
-A subentry flow goes in `config_flow_handler/subentry_flow.py` when the integration grows to
-need one; see `haci-config-flow`.
+The selected sensors are stored in `entry.data`, keyed by `Source`; the options, including the units, in `entry.options`. An entry has no
+unique ID, because a station combined from other sensors has none; a second entry with exactly the same sensors is
+refused instead.
 
 **Key classes:**
 
-- `IntegrationBlueprintConfigFlowHandler` (main flow)
-- `IntegrationBlueprintOptionsFlow` (options)
+- `WeatherstationConfigFlowHandler` (user setup, reconfigure)
+- `WeatherstationOptionsFlow` (options)
 
 ### Base Entity
 
@@ -166,7 +111,7 @@ Provides common functionality for all entities in the integration:
 - Coordinator integration
 - Availability tracking
 
-**Key class:** `IntegrationBlueprintEntity` (in `entity/base.py`)
+**Key class:** `WeatherstationEntity` (in `entity/base.py`)
 
 ## Platform Organization
 
@@ -181,31 +126,18 @@ Each platform (sensor, binary_sensor, switch, etc.) follows this pattern:
 Platform entities inherit from both:
 
 1. Home Assistant platform base (e.g., `SensorEntity`)
-2. `IntegrationBlueprintEntity` for common functionality
+2. `WeatherstationEntity` for common functionality
 
 ## Data Flow
 
 ```text
-┌─────────────────┐
-│  Config Entry   │ ← Created by config flow
-└────────┬────────┘
-         │
-         ▼
-┌─────────────────┐
-│   Coordinator   │ ← Fetches data from API every hour
-└────────┬────────┘
-         │
-         ▼
-    ┌────┴────┐
-    │  Data   │ ← Stored in coordinator.data
-    └────┬────┘
-         │
-    ┌────┴────────────────┐
-    │                     │
-    ▼                     ▼
-┌─────────┐         ┌─────────┐
-│ Sensor  │         │ Switch  │ ← Entities read from coordinator
-└─────────┘         └─────────┘
+source sensors ──state change──┐
+                               ▼
+clock ──every minute──► Coordinator ──readings──► logic/WeatherStation
+                               │                          │
+                               │◄──────WeatherData────────┘
+                               ▼
+                      coordinator.data ──► sensor, binary_sensor
 ```
 
 ## AI Agent Context
@@ -242,16 +174,16 @@ To add new functionality:
 
 ### Adding a New Platform
 
-1. Create directory: `custom_components/ha_integration_domain/<platform>/`
+1. Create directory: `custom_components/weatherstation/<platform>/`
 2. Implement `__init__.py` with `async_setup_entry()`
-3. Create entity classes inheriting from platform base + `IntegrationBlueprintEntity`
+3. Create entity classes inheriting from platform base + `WeatherstationEntity`
 4. Add platform to `PLATFORMS` in `__init__.py`
 
-### Adding a New Service Action
+### Adding a Computed Value
 
-1. Create service action handler in `service_actions/<service_name>.py`
-2. Define service action in `services.yaml` (legacy filename) with schema
-3. Register service action in `__init__.py:async_setup()` (NOT `async_setup_entry`)
+1. Compute it in `logic/` and add it to `WeatherData`
+2. Add an entity description with the `sources` it needs; it is created only when all of them are selected
+3. Add its name to `translations/`
 
 ### Moving code into a library
 
@@ -261,16 +193,10 @@ computation — `api/` and `logic/` move out as they are: neither imports Home A
 class prefix to rename. The integration then lists the library in `manifest.json` → `requirements` and imports it in
 place of the package.
 
-### Modifying Data Structure
-
-1. Update coordinator data type in `coordinator.py`
-2. Adjust API client response parsing in `api/client.py`
-3. Update entity property implementations to match new structure
-
 ## Testing Strategy
 
 - **Unit tests:** Test individual functions and classes in isolation
-- **Integration tests:** Test coordinator with mocked API
+- **Integration tests:** Set up an entry with simulated source sensors
 - **Fixtures:** Shared test fixtures in `tests/conftest.py`
 
 Tests mirror the source structure under `tests/`.
@@ -279,7 +205,6 @@ Tests mirror the source structure under `tests/`.
 
 Core dependencies (see `manifest.json`):
 
-- `aiohttp` - Async HTTP client
-- Home Assistant 2025.7.0+ - Platform requirements
+- Home Assistant 2026.12.0+ - Platform requirements
 
 Development dependencies (see `requirements_dev.txt`, `requirements_test.txt`).
