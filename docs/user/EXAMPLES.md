@@ -63,6 +63,9 @@ The integration brings its own card. It shows all values of a weather station an
 On a narrow screen or in a narrow column, the whole card gets smaller; its parts keep their places. A value your
 station does not have is shown as a dash.
 
+The color of the temperature follows its value, from violet for frost through blue, green and orange to red for heat.
+Turn off **Color the temperature** for a fixed orange; in YAML, this is `colored_temperature: false`.
+
 Under **Use other entities** you can replace single values. In YAML, this looks as follows; `device` is filled in when
 you select the station in the editor:
 
@@ -78,7 +81,7 @@ Possible entries are `temperature`, `apparent_temperature`, `temperature_max_24h
 `precipitation_week`.
 
 A theme can change the colors with `weatherstation-card-warm-color`, `weatherstation-card-water-color` and
-`weatherstation-card-soft-color`.
+`weatherstation-card-soft-color`. The first one replaces the changing color of the temperature.
 
 If the card is missing after an update, restart Home Assistant and reload the page.
 

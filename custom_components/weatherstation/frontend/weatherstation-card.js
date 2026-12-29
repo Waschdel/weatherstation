@@ -56,6 +56,8 @@ const TEXTS = {
     pressure_graphic: "Barometer with the air pressure and its change",
     precipitation_graphic: "Cloud, the number of drops shows the intensity",
     editor_device: "Weather station",
+    editor_colored_temperature: "Color the temperature",
+    editor_colored_temperature_helper: "The color follows the value, from violet for frost to red for heat.",
     editor_entities: "Use other entities",
     editor_device_helper: "Provides all values. Entities selected below replace its own.",
     editor_temperature_max_24h: "Maximum temperature (24 h)",
@@ -97,6 +99,8 @@ const TEXTS = {
     pressure_graphic: "Barometer mit Luftdruck und seiner Veränderung",
     precipitation_graphic: "Wolke, Anzahl der Tropfen zeigt die Intensität",
     editor_device: "Wetterstation",
+    editor_colored_temperature: "Temperatur einfärben",
+    editor_colored_temperature_helper: "Die Farbe folgt dem Wert, von Violett bei Frost bis Rot bei Hitze.",
     editor_entities: "Andere Entitäten verwenden",
     editor_device_helper: "Liefert alle Werte. Darunter gewählte Entitäten ersetzen ihre eigenen.",
     editor_temperature_max_24h: "Maximaltemperatur (24 h)",
@@ -128,6 +132,17 @@ const PRESSURE_DIGITS = { kPa: 1, cbar: 1, bar: 3, inHg: 2, psi: 2 };
 const PRESSURE_CHANGE_DIGITS = { Pa: 0, kPa: 2, cbar: 2, bar: 4, inHg: 2, psi: 2 };
 const PRECIPITATION_DIGITS = { cm: 2, in: 2, "in/h": 2, "in/d": 2 };
 const WIND_SPEED_DIGITS = { "m/s": 1 };
+
+// Each color, and every mix of two neighbors, has a contrast of at least 4.5 to the card's background.
+const TEMPERATURE_COLORS = [
+  { celsius: -10, light: "#5b3fb5", dark: "#a99bf5" },
+  { celsius: 0, light: "#1f5fbf", dark: "#6fb0ff" },
+  { celsius: 10, light: "#0b7a75", dark: "#4fc9bf" },
+  { celsius: 18, light: "#3d7a1f", dark: "#8fd06a" },
+  { celsius: 25, light: "#a86400", dark: "#f2b84b" },
+  { celsius: 30, light: "#c2470f", dark: "#ff9a62" },
+  { celsius: 35, light: "#b3202c", dark: "#ff7b7b" },
+];
 
 const PRESSURE_MIN = 970;
 const PRESSURE_MIDDLE = 1010;
@@ -178,6 +193,29 @@ const angleBetween = (a, b) => Math.abs(((((a - b + 180) % 360) + 360) % 360) - 
 const pressureAngle = (hpa) =>
   (Math.min(PRESSURE_MAX, Math.max(PRESSURE_MIN, hpa)) - PRESSURE_MIDDLE) * PRESSURE_DEGREES;
 
+const toCelsius = ({ value, unit }) => {
+  if (unit === "°F") return ((value - 32) * 5) / 9;
+  return unit === "K" ? value - 273.15 : value;
+};
+
+const mixColors = (from, to, share) =>
+  `#${[1, 3, 5]
+    .map((start) => {
+      const [first, second] = [from, to].map((color) => parseInt(color.slice(start, start + 2), 16));
+      return Math.round(first + (second - first) * share)
+        .toString(16)
+        .padStart(2, "0");
+    })
+    .join("")}`;
+
+const temperatureColor = (celsius, mode) => {
+  const index = TEMPERATURE_COLORS.findIndex((stop) => celsius < stop.celsius);
+  if (index === 0) return TEMPERATURE_COLORS[0][mode];
+  if (index === -1) return TEMPERATURE_COLORS.at(-1)[mode];
+  const [from, to] = TEMPERATURE_COLORS.slice(index - 1, index + 1);
+  return mixColors(from[mode], to[mode], (celsius - from.celsius) / (to.celsius - from.celsius));
+};
+
 /** Estimate a text's width in em. Digits are equally wide in every font the card is likely to get. */
 const textWidth = (text) =>
   [...text].reduce((width, char) => {
@@ -203,6 +241,7 @@ class WeatherstationCard extends LitElement {
     return {
       schema: [
         { name: "device", selector: { device: { filter: { integration: DOMAIN } } } },
+        { name: "colored_temperature", default: true, selector: { boolean: {} } },
         {
           name: "entities",
           type: "expandable",
@@ -211,7 +250,7 @@ class WeatherstationCard extends LitElement {
         },
       ],
       computeLabel: ({ name }) => text(TEXTS.en[`editor_${name}`] ? `editor_${name}` : name),
-      computeHelper: ({ name }) => (name === "device" ? text("editor_device_helper") : undefined),
+      computeHelper: ({ name }) => text(`editor_${name}_helper`),
     };
   }
 
@@ -317,12 +356,21 @@ class WeatherstationCard extends LitElement {
     return value === null ? DASH : `${this._number(value, PRECIPITATION_DIGITS[unit] ?? 1)} ${unit}`;
   }
 
+  _temperatureStyle(temperature) {
+    if (temperature.value === null || this._config.colored_temperature === false) return nothing;
+    const mode = this.hass.themes?.darkMode ? "dark" : "light";
+    return `--temperature-color: ${temperatureColor(toCelsius(temperature), mode)}`;
+  }
+
   render() {
     const readings = this._readings();
     return html`
       <ha-card>
         <div class="frame">
-          <div class="content ${this.hass.themes?.darkMode ? "dark" : ""}">
+          <div
+            class="content ${this.hass.themes?.darkMode ? "dark" : ""}"
+            style=${this._temperatureStyle(readings.temperature)}
+          >
             ${this._renderTemperatures(readings)}
             <div class="divider"></div>
             <div class="columns">
@@ -360,7 +408,7 @@ class WeatherstationCard extends LitElement {
         <div class="stack">
           <div class="label">${this._text("temperature")}</div>
           <div class="current">
-            <div class="temperature">${temperature}</div>
+            <div class="temperature ${temperature === DASH ? "muted" : ""}">${temperature}</div>
             <div class="extremes">
               <div class="period">${this._text("last_24h")}</div>
               <div class="muted">${this._text("max")}</div>
@@ -571,7 +619,7 @@ class WeatherstationCard extends LitElement {
       --u: min(1px, 100cqi / 478);
       --ink: var(--primary-text-color);
       --mute: var(--secondary-text-color);
-      --warm: var(--weatherstation-card-warm-color, #c2470f);
+      --warm: var(--weatherstation-card-warm-color, var(--temperature-color, #c2470f));
       --water: var(--weatherstation-card-water-color, #0277b5);
       --soft: var(--weatherstation-card-soft-color, #e3eff6);
       box-sizing: border-box;
@@ -586,7 +634,7 @@ class WeatherstationCard extends LitElement {
       white-space: nowrap;
     }
     .content.dark {
-      --warm: var(--weatherstation-card-warm-color, #ff9a62);
+      --warm: var(--weatherstation-card-warm-color, var(--temperature-color, #ff9a62));
       --water: var(--weatherstation-card-water-color, #4db8ee);
       --soft: var(--weatherstation-card-soft-color, #263742);
     }
@@ -633,6 +681,9 @@ class WeatherstationCard extends LitElement {
       line-height: calc(56 * var(--s));
       letter-spacing: calc(-2 * var(--s));
       color: var(--warm);
+    }
+    .temperature.muted {
+      color: var(--mute);
     }
     .extremes {
       display: grid;
