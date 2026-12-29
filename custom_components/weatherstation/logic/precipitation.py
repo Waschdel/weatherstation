@@ -26,6 +26,7 @@ class PrecipitationTracker:
         self._day: str | None = None
         self._week: str | None = None
         self.today = 0.0
+        self.yesterday: float | None = None
         self.this_week = 0.0
 
     @property
@@ -42,6 +43,8 @@ class PrecipitationTracker:
         day = now.date()
         week = day - timedelta(days=day.weekday())
         if self._day != day.isoformat():
+            watched_yesterday = self.started and self._day == (day - timedelta(days=1)).isoformat()
+            self.yesterday = self.today if watched_yesterday else None
             self._day = day.isoformat()
             self.today = 0.0
         if self._week != week.isoformat():
@@ -128,6 +131,7 @@ class PrecipitationTracker:
             "day": self._day,
             "week": self._week,
             "today": self.today,
+            "yesterday": self.yesterday,
             "this_week": self.this_week,
         }
 
@@ -141,5 +145,6 @@ class PrecipitationTracker:
         self._day = stored["day"]
         self._week = stored["week"]
         self.today = stored["today"]
+        self.yesterday = stored.get("yesterday")
         self.this_week = stored["this_week"]
         self._interrupted = True

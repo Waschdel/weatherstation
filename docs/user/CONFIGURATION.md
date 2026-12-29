@@ -39,26 +39,29 @@ rain. A gauge that counts 0.25 mm per step takes this long between two steps:
 
 Selected after the sensors, and changed later with **Configure**. The unit of your sensor is preselected.
 
-| Quantity      | Units                                | Also applies to                                                     |
-| ------------- | ------------------------------------ | ------------------------------------------------------------------- |
-| Temperature   | °C, °F, K                            | Apparent, minimum and maximum temperature                           |
-| Air pressure  | hPa, mbar, kPa, bar, mmHg, inHg, psi | Air pressure change                                                 |
-| Precipitation | mm, cm, in                           | Today and this week; the rate is in in/h for inches, otherwise mm/h |
-| Wind speed    | m/s, km/h, mph, kn, ft/s, Beaufort   |                                                                     |
+| Quantity      | Units                                | Also applies to                                                                |
+| ------------- | ------------------------------------ | ------------------------------------------------------------------------------ |
+| Temperature   | °C, °F, K                            | Apparent, minimum and maximum temperature                                      |
+| Air pressure  | hPa, mbar, kPa, bar, mmHg, inHg, psi | Air pressure change                                                            |
+| Precipitation | mm, cm, in                           | Today, yesterday and this week; the rate is in in/h for inches, otherwise mm/h |
+| Wind speed    | m/s, km/h, mph, kn, ft/s, Beaufort   |                                                                                |
 
 A unit you set on a single entity in its settings takes precedence for that entity.
 
 ## Computed values
 
-| Entity                                 | Needs                             | Without a current reading |
-| -------------------------------------- | --------------------------------- | ------------------------- |
-| Apparent temperature                   | Temperature, humidity, wind speed | Unknown                   |
-| Minimum and maximum temperature (24 h) | Temperature                       | Keep what was collected   |
-| Air pressure change                    | Air pressure                      | Unknown                   |
-| Precipitation rate                     | Precipitation                     | Unknown                   |
-| Precipitation today and this week      | Precipitation                     | Keep what was collected   |
-| Rain                                   | Precipitation                     | Unknown                   |
-| Wind compass point                     | Wind direction                    | Unknown                   |
+| Entity                                       | Needs                             | Without a current reading |
+| -------------------------------------------- | --------------------------------- | ------------------------- |
+| Apparent temperature                         | Temperature, humidity, wind speed | Unknown                   |
+| Minimum and maximum temperature (24 h)       | Temperature                       | Keep what was collected   |
+| Air pressure change                          | Air pressure                      | Unknown                   |
+| Precipitation rate                           | Precipitation                     | Unknown                   |
+| Precipitation today, yesterday and this week | Precipitation                     | Keep what was collected   |
+| Rain                                         | Precipitation                     | Unknown                   |
+| Wind compass point                           | Wind direction                    | Unknown                   |
+
+Precipitation yesterday is also unknown until the station has seen the day before, or finds it in Home Assistant's
+recorded history when it is created.
 
 Values update when a sensor changes, and once a minute. The day and the week begin at midnight in Home Assistant's
 time zone, the week on Monday.

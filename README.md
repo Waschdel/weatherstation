@@ -55,6 +55,7 @@ Every sensor is optional. A computed value is created when all the sensors it ne
 | Air pressure change                    | Air pressure                      | Compared with 3 hours ago; 1 to 24 hours can be set                       |
 | Precipitation rate                     | Precipitation                     | Amount of the last 60 minutes, in mm/h                                    |
 | Precipitation today                    | Precipitation                     | Since midnight                                                            |
+| Precipitation yesterday                | Precipitation                     | The whole day before, from midnight to midnight                           |
 | Precipitation this week                | Precipitation                     | Since Monday, midnight                                                    |
 | Rain                                   | Precipitation                     | On when the rain gauge rises, off after 15 minutes; 1 to 180 can be set   |
 | Wind compass point                     | Wind direction                    | One of 16 directions, such as NNE                                         |

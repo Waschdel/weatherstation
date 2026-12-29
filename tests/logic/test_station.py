@@ -58,6 +58,7 @@ def test_replayed_precipitation_fills_day_week_and_rate(station: WeatherStation)
     data = station.snapshot(NOON, {})
     assert data.precipitation_week == 4.5
     assert data.precipitation_today == 1.5
+    assert data.precipitation_yesterday == 3
     assert data.precipitation_rate == 0.5
     assert data.precipitation_active is True
 

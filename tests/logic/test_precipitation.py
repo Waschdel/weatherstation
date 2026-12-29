@@ -61,6 +61,47 @@ def test_day_and_week_start_at_local_midnight(precipitation: PrecipitationTracke
     assert precipitation.this_week == 0
 
 
+def test_yesterday_takes_over_at_midnight(precipitation: PrecipitationTracker) -> None:
+    """Yesterday is unknown at first, then holds the finished day for exactly one day."""
+    precipitation.read(NOON, 104)
+    assert precipitation.yesterday is None
+
+    precipitation.advance(NOON.replace(day=17, hour=0))
+    assert precipitation.yesterday == 4
+    precipitation.read(NOON.replace(day=17), 105)
+    assert precipitation.yesterday == 4
+    precipitation.advance(NOON.replace(day=18, hour=0))
+    assert precipitation.yesterday == 1
+    precipitation.advance(NOON.replace(day=19, hour=0))
+    assert precipitation.yesterday == 0
+
+
+def test_yesterday_is_unknown_when_nobody_watched() -> None:
+    """Neither a day before the first reading nor one skipped by a long outage counts as dry."""
+    tracker = PrecipitationTracker(DRY_AFTER)
+    tracker.advance(NOON - timedelta(days=1))
+    tracker.read(NOON, 100)
+    assert tracker.yesterday is None
+
+    tracker.read(NOON + timedelta(days=2), 105)
+    assert tracker.yesterday is None
+
+
+def test_yesterday_survives_storage(precipitation: PrecipitationTracker) -> None:
+    """A restart keeps it, and a store written before it existed still loads."""
+    precipitation.read(NOON, 104)
+    precipitation.advance(NOON + timedelta(days=1))
+    stored = precipitation.dump()
+    restored = PrecipitationTracker(DRY_AFTER)
+    restored.load(stored)
+    assert restored.yesterday == 4
+
+    del stored["yesterday"]
+    restored.load(stored)
+    assert restored.yesterday is None
+    assert restored.this_week == 4
+
+
 def test_counter_restart_is_not_precipitation(precipitation: PrecipitationTracker) -> None:
     """After a restart the counter goes on from its new level."""
     precipitation.read(NOON, 0)

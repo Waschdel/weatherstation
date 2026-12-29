@@ -110,6 +110,7 @@ class WeatherStation:
         if temperature is not None and humidity is not None and mean_wind_speed is not None:
             apparent = apparent_temperature(temperature, humidity, mean_wind_speed)
 
+        yesterday = self._precipitation.yesterday
         earlier = self._pressure.value_at(now.timestamp() - self._pressure_period)
         minimum, maximum = self._extremes.extremes(now.timestamp()) or (None, None)
 
@@ -126,6 +127,7 @@ class WeatherStation:
             pressure_change=None if pressure is None or earlier is None else round(pressure - earlier, 2),
             precipitation_rate=None if counter is None else round(self._precipitation.rate(), 3),
             precipitation_today=round(self._precipitation.today, 3) if self._precipitation.started else None,
+            precipitation_yesterday=None if yesterday is None else round(yesterday, 3),
             precipitation_week=round(self._precipitation.this_week, 3) if self._precipitation.started else None,
             precipitation_active=None if counter is None else self._precipitation.is_active(now),
             wind_direction_name=None if wind_direction is None else compass_point(wind_direction),

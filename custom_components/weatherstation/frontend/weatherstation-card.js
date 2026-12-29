@@ -12,6 +12,7 @@ const COMPUTED_VALUES = [
   "pressure_change",
   "precipitation_rate",
   "precipitation_today",
+  "precipitation_yesterday",
   "precipitation_week",
 ];
 
@@ -40,6 +41,7 @@ const TEXTS = {
     pressure: "Air pressure",
     precipitation: "Precipitation",
     today: "Today",
+    yesterday: "Yesterday",
     week: "Week",
     compass_letters: "N,E,S,W",
     compass_names: "North,Northeast,East,Southeast,South,Southwest,West,Northwest",
@@ -68,6 +70,7 @@ const TEXTS = {
     editor_pressure_change: "Air pressure change",
     editor_precipitation_rate: "Precipitation rate",
     editor_precipitation_today: "Precipitation today",
+    editor_precipitation_yesterday: "Precipitation yesterday",
     editor_precipitation_week: "Precipitation this week",
   },
   de: {
@@ -83,6 +86,7 @@ const TEXTS = {
     pressure: "Luftdruck",
     precipitation: "Niederschlag",
     today: "Heute",
+    yesterday: "Gestern",
     week: "Woche",
     compass_letters: "N,O,S,W",
     compass_names: "Nord,Nordost,Ost,Südost,Süd,Südwest,West,Nordwest",
@@ -111,6 +115,7 @@ const TEXTS = {
     editor_pressure_change: "Luftdruckänderung",
     editor_precipitation_rate: "Niederschlagsrate",
     editor_precipitation_today: "Niederschlag heute",
+    editor_precipitation_yesterday: "Niederschlag gestern",
     editor_precipitation_week: "Niederschlag diese Woche",
   },
 };
@@ -562,7 +567,13 @@ class WeatherstationCard extends LitElement {
     `;
   }
 
-  _renderPrecipitation({ precipitation_rate: rate, precipitation_today: today, precipitation_week: week }) {
+  _renderPrecipitation(readings) {
+    const rate = readings.precipitation_rate;
+    const totals = {
+      today: readings.precipitation_today,
+      yesterday: readings.precipitation_yesterday,
+      week: readings.precipitation_week,
+    };
     const intensity = rate.value === null ? null : rate.value * (MM_PER_HOUR_PER_UNIT[rate.unit] ?? 1);
     const level = intensity === null || intensity <= 0 ? 0 : intensity < 2.5 ? 1 : intensity < 10 ? 2 : 3;
     const opacity = (from) => (level >= from ? 1 : 0.2);
@@ -587,14 +598,13 @@ class WeatherstationCard extends LitElement {
               </g>
             </svg>
             <div class="totals">
-              <div>
-                <div class="total-label">${this._text("today")}</div>
-                <div class="total">${this._amount(today)}</div>
-              </div>
-              <div>
-                <div class="total-label">${this._text("week")}</div>
-                <div class="total">${this._amount(week)}</div>
-              </div>
+              ${Object.entries(totals).map(
+                ([key, amount]) =>
+                  html`<div>
+                    <div class="total-label">${this._text(key)}</div>
+                    <div class="total">${this._amount(amount)}</div>
+                  </div>`
+              )}
             </div>
           </div>
           <div class="rate">
@@ -773,9 +783,10 @@ class WeatherstationCard extends LitElement {
       justify-content: space-between;
     }
     .amounts {
+      height: calc(80 * var(--u));
       display: flex;
       justify-content: space-between;
-      align-items: center;
+      align-items: flex-start;
       gap: calc(8 * var(--u));
     }
     .cloud {
@@ -788,20 +799,21 @@ class WeatherstationCard extends LitElement {
       flex: none;
       display: flex;
       flex-direction: column;
-      gap: calc(8 * var(--u));
+      gap: calc(2 * var(--u));
+      margin-top: calc(-2 * var(--u));
     }
     .total-label {
       font-size: calc(12 * var(--u));
-      line-height: calc(16 * var(--u));
+      line-height: calc(14 * var(--u));
       color: var(--mute);
     }
     .total {
       font-size: calc(14 * var(--u));
-      line-height: calc(18 * var(--u));
+      line-height: calc(17 * var(--u));
     }
     .rate {
       font-size: calc(34 * var(--u));
-      line-height: calc(36 * var(--u));
+      line-height: calc(26 * var(--u));
       letter-spacing: calc(-1 * var(--u));
     }
     .rate span {

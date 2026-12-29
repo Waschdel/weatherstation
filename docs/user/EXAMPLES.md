@@ -77,8 +77,8 @@ entities:
 ```
 
 Possible entries are `temperature`, `apparent_temperature`, `temperature_max_24h`, `temperature_min_24h`, `humidity`,
-`pressure`, `pressure_change`, `wind_speed`, `wind_direction`, `precipitation_rate`, `precipitation_today` and
-`precipitation_week`.
+`pressure`, `pressure_change`, `wind_speed`, `wind_direction`, `precipitation_rate`, `precipitation_today`,
+`precipitation_yesterday` and `precipitation_week`.
 
 A theme can change the colors with `weatherstation-card-warm-color`, `weatherstation-card-water-color` and
 `weatherstation-card-soft-color`. The first one replaces the changing color of the temperature.

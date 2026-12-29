@@ -59,7 +59,7 @@
         "data_description": {
           "temperature_unit": "Also used for the apparent, minimum and maximum temperature.",
           "pressure_unit": "Also used for the air pressure change.",
-          "precipitation_unit": "Also used for today and this week. The rate is shown in in/h for inches, otherwise in mm/h.",
+          "precipitation_unit": "Also used for today, yesterday and this week. The rate is shown in in/h for inches, otherwise in mm/h.",
           "wind_speed_unit": "Beaufort shows whole wind force numbers."
         }
       }
@@ -91,7 +91,7 @@
           "dry_after_minutes": "The rain is considered over once the rain gauge has not risen for this long. A short time detects the end sooner, but makes the sensor flicker in light rain.",
           "temperature_unit": "Also used for the apparent, minimum and maximum temperature.",
           "pressure_unit": "Also used for the air pressure change.",
-          "precipitation_unit": "Also used for today and this week. The rate is shown in in/h for inches, otherwise in mm/h.",
+          "precipitation_unit": "Also used for today, yesterday and this week. The rate is shown in in/h for inches, otherwise in mm/h.",
           "wind_speed_unit": "Beaufort shows whole wind force numbers."
         }
       }
@@ -119,6 +119,9 @@
       },
       "precipitation_today": {
         "name": "Precipitation today"
+      },
+      "precipitation_yesterday": {
+        "name": "Precipitation yesterday"
       },
       "precipitation_week": {
         "name": "Precipitation this week"

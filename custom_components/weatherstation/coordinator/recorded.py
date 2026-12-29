@@ -58,12 +58,12 @@ def history_start(source: Source, now: datetime) -> datetime | None:
         The beginning of the period, or None for a source only its current value matters of.
 
     """
-    day_ago = now - timedelta(hours=24)
     match source:
         case Source.TEMPERATURE | Source.PRESSURE:
-            return day_ago
+            return now - timedelta(hours=24)
         case Source.PRECIPITATION:
             monday = dt_util.start_of_local_day(now.date() - timedelta(days=now.weekday()))
-            return min(monday, day_ago)
+            yesterday = dt_util.start_of_local_day(now.date() - timedelta(days=1))
+            return min(monday, yesterday)
         case _:
             return None

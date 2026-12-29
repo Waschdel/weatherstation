@@ -59,7 +59,7 @@
         "data_description": {
           "temperature_unit": "Gilt auch für die gefühlte, die minimale und die maximale Temperatur.",
           "pressure_unit": "Gilt auch für die Luftdruckänderung.",
-          "precipitation_unit": "Gilt auch für heute und diese Woche. Die Rate wird bei Zoll in in/h angezeigt, sonst in mm/h.",
+          "precipitation_unit": "Gilt auch für heute, gestern und diese Woche. Die Rate wird bei Zoll in in/h angezeigt, sonst in mm/h.",
           "wind_speed_unit": "Beaufort zeigt ganze Windstärken."
         }
       }
@@ -91,7 +91,7 @@
           "dry_after_minutes": "Der Regen gilt als beendet, wenn der Regenmesser so lange nicht gestiegen ist. Eine kurze Zeit erkennt das Ende früher, lässt den Sensor bei leichtem Regen aber hin und her springen.",
           "temperature_unit": "Gilt auch für die gefühlte, die minimale und die maximale Temperatur.",
           "pressure_unit": "Gilt auch für die Luftdruckänderung.",
-          "precipitation_unit": "Gilt auch für heute und diese Woche. Die Rate wird bei Zoll in in/h angezeigt, sonst in mm/h.",
+          "precipitation_unit": "Gilt auch für heute, gestern und diese Woche. Die Rate wird bei Zoll in in/h angezeigt, sonst in mm/h.",
           "wind_speed_unit": "Beaufort zeigt ganze Windstärken."
         }
       }
@@ -119,6 +119,9 @@
       },
       "precipitation_today": {
         "name": "Niederschlag heute"
+      },
+      "precipitation_yesterday": {
+        "name": "Niederschlag gestern"
       },
       "precipitation_week": {
         "name": "Niederschlag diese Woche"

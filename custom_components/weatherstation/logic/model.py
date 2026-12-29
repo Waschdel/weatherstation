@@ -38,6 +38,7 @@ class WeatherData:
     pressure_change: float | None = None
     precipitation_rate: float | None = None
     precipitation_today: float | None = None
+    precipitation_yesterday: float | None = None
     precipitation_week: float | None = None
     precipitation_active: bool | None = None
     wind_direction_name: str | None = None

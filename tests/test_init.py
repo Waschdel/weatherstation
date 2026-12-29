@@ -65,6 +65,7 @@ async def test_every_entity_with_all_sources(hass: HomeAssistant) -> None:
         "sensor.garden_precipitation_rate": ("0", "mm/h"),
         "sensor.garden_precipitation_this_week": ("0.0", "mm"),
         "sensor.garden_precipitation_today": ("0.0", "mm"),
+        "sensor.garden_precipitation_yesterday": (STATE_UNKNOWN, "mm"),
         "sensor.garden_temperature": ("20.0", "°C"),
         "sensor.garden_total_precipitation": ("100.0", "mm"),
         "sensor.garden_wind_compass_point": ("ne", None),

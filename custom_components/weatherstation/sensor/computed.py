@@ -84,6 +84,16 @@ ENTITY_DESCRIPTIONS: tuple[WeatherstationSensorEntityDescription, ...] = (
         value_fn=lambda data: data.precipitation_today,
     ),
     WeatherstationSensorEntityDescription(
+        key="precipitation_yesterday",
+        translation_key="precipitation_yesterday",
+        sources=(Source.PRECIPITATION,),
+        unit_source=Source.PRECIPITATION,
+        device_class=SensorDeviceClass.PRECIPITATION,
+        native_unit_of_measurement=UnitOfPrecipitationDepth.MILLIMETERS,
+        suggested_display_precision=1,
+        value_fn=lambda data: data.precipitation_yesterday,
+    ),
+    WeatherstationSensorEntityDescription(
         key="precipitation_week",
         translation_key="precipitation_week",
         sources=(Source.PRECIPITATION,),

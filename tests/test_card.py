@@ -13,7 +13,7 @@ from custom_components.weatherstation.utils.card import CARD_DIRECTORY, CARD_FIL
 from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
 from homeassistant.core import HomeAssistant
 
-# The card shows these another way: the direction by name, and today and this week instead of the total.
+# The card shows these another way: the direction by name, and single days and the week instead of the total.
 NOT_SHOWN = {"wind_direction_name", "precipitation"}
 
 

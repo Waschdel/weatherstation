@@ -91,3 +91,20 @@ async def test_database_error_does_not_prevent_setup(hass: HomeAssistant) -> Non
 
     assert _value(hass, "air_pressure_change") == STATE_UNKNOWN
     assert float(_value(hass, "minimum_temperature_24_h")) == 59
+
+
+async def test_yesterday_is_read_on_a_monday(
+    recorder_mock: Recorder, hass: HomeAssistant, freezer: FrozenDateTimeFactory
+) -> None:
+    """On a Monday, yesterday lies before the week and partly more than 24 hours ago."""
+    await hass.config.async_set_time_zone("UTC")
+    for time, precipitation in (("19T22", 8), ("20T02", 10), ("20T20", 13), ("21T10", 14)):
+        freezer.move_to(f"2026-12-{time}:00:00+00:00")
+        hass.states.async_set("sensor.r", str(precipitation), {ATTR_UNIT_OF_MEASUREMENT: "mm"})
+        await async_wait_recording_done(hass)
+    freezer.tick(timedelta(hours=2))
+    await _set_up(hass, {"precipitation": DATA["precipitation"]})
+
+    assert float(_value(hass, "precipitation_yesterday")) == 5
+    assert float(_value(hass, "precipitation_today")) == 1
+    assert float(_value(hass, "precipitation_this_week")) == 1
