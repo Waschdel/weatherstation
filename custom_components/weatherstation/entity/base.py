@@ -3,7 +3,7 @@
 from typing import TYPE_CHECKING
 
 from custom_components.weatherstation.coordinator import WeatherstationDataUpdateCoordinator
-from homeassistant.helpers.device_registry import DeviceEntryType, DeviceInfo
+from homeassistant.helpers.device_registry import DeviceInfo
 from homeassistant.helpers.update_coordinator import CoordinatorEntity
 
 if TYPE_CHECKING:
@@ -34,5 +34,5 @@ class WeatherstationEntity(CoordinatorEntity[WeatherstationDataUpdateCoordinator
             name=coordinator.config_entry.title,
             manufacturer="Weatherstation",
             model="Virtual weather station",
-            entry_type=DeviceEntryType.SERVICE,
+            entry_type=None,
         )

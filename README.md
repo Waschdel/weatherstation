@@ -99,8 +99,7 @@ Click the button below to open the configuration dialog:
 
 [![Open your Home Assistant instance and start setting up a new integration.](https://my.home-assistant.io/badges/config_flow_start.svg)](https://my.home-assistant.io/redirect/config_flow_start/?domain=weatherstation)
 
-Or go to **Settings** → **Devices & services** → **Helpers**, select **Create helper** and choose "Weatherstation". The
-integration is a helper, so it is listed there rather than among the integrations.
+Or go to **Settings** → **Devices & services**, select **Add integration** and choose "Weatherstation".
 
 Give the station a name and select its sensors. At least one is required. Then select the units.
 

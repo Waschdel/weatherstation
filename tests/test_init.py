@@ -250,6 +250,7 @@ async def test_device_and_diagnostics(
     )
     assert device is not None
     assert device.name == "Garden"
+    assert device.entry_type is None
 
     assert await async_setup_component(hass, "diagnostics", {})
     diagnostics = await get_diagnostics_for_config_entry(hass, hass_client, init_integration)

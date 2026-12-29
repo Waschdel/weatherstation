@@ -9,7 +9,7 @@
   ],
   "config_flow": true,
   "documentation": "https://github.com/Waschdel/weatherstation",
-  "integration_type": "helper",
+  "integration_type": "device",
   "iot_class": "calculated",
   "issue_tracker": "https://github.com/Waschdel/weatherstation/issues",
   "requirements": [],

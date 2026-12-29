@@ -65,7 +65,7 @@ time zone, the week on Monday.
 
 ## Several weather stations
 
-Create another helper for each station. Two stations cannot use exactly the same sensors.
+Add the integration again for each station. Two stations cannot use exactly the same sensors.
 
 ## Related documentation
 

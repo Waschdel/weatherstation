@@ -27,8 +27,8 @@ An installation made through HACS earlier carries over to the Marketplace on its
 
 ## Create a weather station
 
-1. Go to **Settings** → **Devices & services** → **Helpers**
-2. Select **Create helper** and choose "Weatherstation"
+1. Go to **Settings** → **Devices & services**
+2. Select **Add integration** and choose "Weatherstation"
 3. Enter a name and select your sensors; leave out what you do not have
 4. Select the units to show the values in; the units of your sensors are preselected
 
