@@ -21,6 +21,7 @@ class WeatherstationSensorEntityDescription(SensorEntityDescription, Weatherstat
     value_fn: Callable[[WeatherData], StateType]
     unit_source: Source | None = None
     unit_map: Mapping[str, str] | None = None
+    attributes_fn: Callable[[WeatherstationDataUpdateCoordinator], dict[str, StateType]] | None = None
 
     def display_unit(self, data: WeatherData) -> str | None:
         """
@@ -53,3 +54,10 @@ class WeatherstationSensor(SensorEntity, WeatherstationEntity):
     def native_value(self) -> StateType:
         """Return the value read from coordinator data."""
         return self.entity_description.value_fn(self.coordinator.data)
+
+    @property
+    def extra_state_attributes(self) -> dict[str, StateType] | None:
+        """Return what is needed to interpret the value."""
+        if self.entity_description.attributes_fn is None:
+            return None
+        return self.entity_description.attributes_fn(self.coordinator)

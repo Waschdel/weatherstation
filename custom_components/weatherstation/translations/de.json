@@ -124,7 +124,12 @@
         "name": "Niederschlag diese Woche"
       },
       "pressure_change": {
-        "name": "Luftdruckänderung"
+        "name": "Luftdruckänderung",
+        "state_attributes": {
+          "period_hours": {
+            "name": "Zeitraum (Stunden)"
+          }
+        }
       },
       "temperature_max_24h": {
         "name": "Maximaltemperatur (24 h)"

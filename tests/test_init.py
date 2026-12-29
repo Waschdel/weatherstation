@@ -236,8 +236,6 @@ async def test_renamed_source_is_followed(
     assert _state(hass, "sensor.garden_minimum_temperature_24_h") == "3.0"
 
 
-# Home Assistant's own http component triggers this aiohttp warning.
-@pytest.mark.filterwarnings("ignore::aiohttp.web_exceptions.NotAppKeyWarning")
 async def test_device_and_diagnostics(
     hass: HomeAssistant,
     hass_client: ClientSessionGenerator,

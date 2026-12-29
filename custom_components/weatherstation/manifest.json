@@ -8,6 +8,10 @@
     "@Waschdel"
   ],
   "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http"
+  ],
   "documentation": "https://github.com/Waschdel/weatherstation",
   "integration_type": "device",
   "iot_class": "calculated",

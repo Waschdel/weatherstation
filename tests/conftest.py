@@ -22,6 +22,11 @@ SOURCE_STATES = {
 }
 
 
+def pytest_configure(config: pytest.Config) -> None:
+    """Tolerate an aiohttp warning of Home Assistant's own http component, which the card depends on."""
+    config.addinivalue_line("filterwarnings", "ignore::aiohttp.web_exceptions.NotAppKeyWarning")
+
+
 @pytest.fixture(autouse=True)
 def fail_on_deprecation_report(caplog: pytest.LogCaptureFixture) -> Generator[None]:
     """Fail a test when Home Assistant logs a deprecation this integration caused."""

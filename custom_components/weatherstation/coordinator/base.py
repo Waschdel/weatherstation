@@ -69,8 +69,11 @@ class WeatherstationDataUpdateCoordinator(DataUpdateCoordinator[WeatherData]):
         }
         self._source_units: dict[Source, str] = {}
         self._selected_units = selected_units(config_entry.options)
+        self.pressure_change_hours: int = config_entry.options.get(
+            CONF_PRESSURE_CHANGE_HOURS, DEFAULT_PRESSURE_CHANGE_HOURS
+        )
         self._station = WeatherStation(
-            pressure_hours=config_entry.options.get(CONF_PRESSURE_CHANGE_HOURS, DEFAULT_PRESSURE_CHANGE_HOURS),
+            pressure_hours=self.pressure_change_hours,
             dry_after=timedelta(
                 minutes=config_entry.options.get(CONF_DRY_AFTER_MINUTES, DEFAULT_DRY_AFTER_MINUTES),
             ),

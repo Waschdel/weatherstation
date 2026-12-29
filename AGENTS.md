@@ -160,6 +160,7 @@ Full "do not use → use instead" table: `haci-modern-apis` (`references/device-
 - `config_flow_handler/` — config flow, options, `validators/`, `schemas/`
 - `entity/` — base entity classes
 - `entity_utils/` — entity helpers (device info, state formatting)
+- `frontend/` — the dashboard card and the Lit library it imports; JavaScript only, registered by `utils/card.py`
 - `logic/` — data model and computation, without `homeassistant` (only when the integration computes)
 - `<platform>/` — entity platforms (sensor, switch, …), one entity class per file
 - `service_actions/` — service action implementations

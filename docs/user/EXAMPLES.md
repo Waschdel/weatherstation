@@ -54,18 +54,33 @@ automation:
 
 ## Dashboard card
 
+The integration brings its own card. It shows all values of a weather station and needs no dashboard resource.
+
+1. Edit your dashboard and select **Add card**
+2. Choose "Weather station"
+3. Select your weather station
+
+On a narrow screen or in a narrow column, the whole card gets smaller; its parts keep their places. A value your
+station does not have is shown as a dash.
+
+Under **Use other entities** you can replace single values. In YAML, this looks as follows; `device` is filled in when
+you select the station in the editor:
+
 ```yaml
-type: entities
-title: Garden
+type: custom:weatherstation-card
+device: 0123456789abcdef0123456789abcdef
 entities:
-  - sensor.garden_temperature
-  - sensor.garden_apparent_temperature
-  - sensor.garden_minimum_temperature_24_h
-  - sensor.garden_maximum_temperature_24_h
-  - binary_sensor.garden_rain
-  - sensor.garden_precipitation_today
-  - sensor.garden_wind_compass_point
+  temperature: sensor.balcony_temperature
 ```
+
+Possible entries are `temperature`, `apparent_temperature`, `temperature_max_24h`, `temperature_min_24h`, `humidity`,
+`pressure`, `pressure_change`, `wind_speed`, `wind_direction`, `precipitation_rate`, `precipitation_today` and
+`precipitation_week`.
+
+A theme can change the colors with `weatherstation-card-warm-color`, `weatherstation-card-water-color` and
+`weatherstation-card-soft-color`.
+
+If the card is missing after an update, restart Home Assistant and reload the page.
 
 ## Related documentation
 

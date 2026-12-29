@@ -124,7 +124,12 @@
         "name": "Precipitation this week"
       },
       "pressure_change": {
-        "name": "Air pressure change"
+        "name": "Air pressure change",
+        "state_attributes": {
+          "period_hours": {
+            "name": "Period (hours)"
+          }
+        }
       },
       "temperature_max_24h": {
         "name": "Maximum temperature (24 h)"

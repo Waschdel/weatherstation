@@ -1,5 +1,6 @@
 """Descriptions of the sensors computed from one or more source sensors."""
 
+from custom_components.weatherstation.const import ATTR_PERIOD_HOURS
 from custom_components.weatherstation.logic import Source
 from custom_components.weatherstation.logic.formulas import COMPASS_POINTS
 from homeassistant.components.sensor import SensorDeviceClass, SensorStateClass
@@ -57,6 +58,7 @@ ENTITY_DESCRIPTIONS: tuple[WeatherstationSensorEntityDescription, ...] = (
         native_unit_of_measurement=UnitOfPressure.HPA,
         suggested_display_precision=1,
         value_fn=lambda data: data.pressure_change,
+        attributes_fn=lambda coordinator: {ATTR_PERIOD_HOURS: coordinator.pressure_change_hours},
     ),
     WeatherstationSensorEntityDescription(
         key="precipitation_rate",

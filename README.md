@@ -63,6 +63,9 @@ The selected sensors themselves also appear on the weather station device. You c
 pressure, precipitation and wind speed; values are converted, whatever your sensors report. The interface is available in English and
 German.
 
+A dashboard card that shows all of these values is included. Edit a dashboard, select **Add card** and choose "Weather
+station".
+
 <!-- ha-marketplace:exclude-start -->
 
 ## 🚀 Quick Start
