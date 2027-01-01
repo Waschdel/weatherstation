@@ -10,6 +10,7 @@ from homeassistant.const import (
     UnitOfPressure,
     UnitOfSpeed,
     UnitOfTemperature,
+    UnitOfVolumetricFlux,
 )
 
 from .readings import SOURCE_UNITS
@@ -41,6 +42,18 @@ TARGET_UNITS: dict[Source, tuple[str, ...]] = {
         UnitOfSpeed.FEET_PER_SECOND,
         UnitOfSpeed.BEAUFORT,
     ),
+}
+
+
+DEFAULT_DISPLAY_PRECISION = 1
+DISPLAY_PRECISION: dict[str, int] = {
+    UnitOfPressure.KPA: 2,
+    UnitOfPressure.BAR: 4,
+    UnitOfPressure.INHG: 2,
+    UnitOfPressure.PSI: 2,
+    UnitOfPrecipitationDepth.CENTIMETERS: 2,
+    UnitOfPrecipitationDepth.INCHES: 2,
+    UnitOfVolumetricFlux.INCHES_PER_HOUR: 2,
 }
 
 

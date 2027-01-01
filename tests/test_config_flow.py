@@ -172,3 +172,33 @@ async def test_changed_units_reach_existing_entities(
         "precipitation_rate": (0, "in/h"),
         "wind_speed": (2, "m/s"),
     }
+
+
+@pytest.mark.parametrize(
+    ("units", "precisions"),
+    [
+        ({"pressure_unit": "hPa", "precipitation_unit": "mm"}, (1, 1, 1, 1)),
+        ({"pressure_unit": "inHg", "precipitation_unit": "in"}, (2, 2, 2, 2)),
+        ({"pressure_unit": "bar", "precipitation_unit": "cm"}, (4, 4, 2, 1)),
+    ],
+)
+async def test_large_units_show_enough_digits(
+    hass: HomeAssistant,
+    entity_registry: er.EntityRegistry,
+    init_integration: MockConfigEntry,
+    units: dict[str, str],
+    precisions: tuple[int, ...],
+) -> None:
+    """A millimeter or a hectopascal stays visible in a larger unit, also when the unit is changed later."""
+    result = await hass.config_entries.options.async_init(init_integration.entry_id)
+    await hass.config_entries.options.async_configure(
+        result["flow_id"], {"temperature_unit": "°C", "wind_speed_unit": "m/s", **units}
+    )
+    await hass.async_block_till_done()
+
+    shown = []
+    for key in ("atmospheric_pressure", "air_pressure_change", "precipitation_today", "precipitation_rate"):
+        entry = entity_registry.async_get(f"sensor.garden_{key}")
+        assert entry is not None
+        shown.append(entry.options["sensor"]["suggested_display_precision"])
+    assert tuple(shown) == precisions

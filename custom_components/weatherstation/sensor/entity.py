@@ -7,6 +7,7 @@ from typing import TYPE_CHECKING
 from custom_components.weatherstation.entity import WeatherstationEntity
 from custom_components.weatherstation.entity_utils.sources import WeatherstationEntityDescription
 from custom_components.weatherstation.logic import Source, WeatherData
+from custom_components.weatherstation.utils.units import DEFAULT_DISPLAY_PRECISION, DISPLAY_PRECISION
 from homeassistant.components.sensor import SensorEntity, SensorEntityDescription
 from homeassistant.helpers.typing import StateType
 
@@ -48,7 +49,11 @@ class WeatherstationSensor(SensorEntity, WeatherstationEntity):
     ) -> None:
         """Initialize the sensor with the unit selected for its source."""
         super().__init__(coordinator, entity_description)
-        self._attr_suggested_unit_of_measurement = entity_description.display_unit(coordinator.data)
+        unit = entity_description.display_unit(coordinator.data)
+        self._attr_suggested_unit_of_measurement = unit
+        # Home Assistant applies the precision to the suggested unit as it is, without scaling it.
+        if unit is not None:
+            self._attr_suggested_display_precision = DISPLAY_PRECISION.get(unit, DEFAULT_DISPLAY_PRECISION)
 
     @property
     def native_value(self) -> StateType:
