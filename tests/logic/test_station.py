@@ -1,6 +1,6 @@
 """Tests for replaying past readings."""
 
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from zoneinfo import ZoneInfo
 
 import pytest
@@ -95,3 +95,15 @@ def test_apparent_temperature_needs_a_current_wind_reading(station: WeatherStati
 
     station.update(Source.WIND_SPEED, 10 / 3.6, NOON + minute)
     assert station.snapshot(NOON + minute, {}).apparent_temperature == -3.3
+
+
+@pytest.mark.parametrize("day", [datetime(2026, 10, 25), datetime(2026, 3, 29)])
+def test_replay_leaves_no_hole_when_the_clocks_change(station: WeatherStation, day: datetime) -> None:
+    """A constant pressure is known for every time of the last day, also around the clock change."""
+    end = day.replace(hour=5, minute=30, tzinfo=ZoneInfo("Europe/Berlin"))
+    station.replay(Source.PRESSURE, [(end - timedelta(days=1), 1000)], end)
+
+    for minutes in range(0, 180, 10):
+        now = (end.astimezone(UTC) + timedelta(minutes=minutes)).astimezone(end.tzinfo)
+        station.advance(now)
+        assert station.snapshot(now, {}).pressure_change == 0

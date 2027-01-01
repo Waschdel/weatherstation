@@ -1,7 +1,7 @@
 """The weather station: current readings plus everything computed from them."""
 
 from collections.abc import Iterable, Mapping
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from itertools import pairwise
 from typing import Any
 
@@ -71,9 +71,10 @@ class WeatherStation:
             self.update(source, value, time)
             if value is None:
                 continue
-            held = time + HISTORY_STEP
-            while held < until:
-                self._record(source, value, held)
+            # Local time repeats or skips an hour when the clocks change, UTC does not.
+            held = time.astimezone(UTC) + HISTORY_STEP
+            while held < until.astimezone(UTC):
+                self._record(source, value, held.astimezone(end.tzinfo))
                 held += HISTORY_STEP
             # The pressure history is thinned: a sample here would displace the next reading.
             if source is not Source.PRESSURE:

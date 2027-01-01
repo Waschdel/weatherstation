@@ -1,6 +1,6 @@
 """Tests for taking over the history Home Assistant already recorded."""
 
-from datetime import timedelta
+from datetime import datetime, timedelta
 from unittest.mock import patch
 
 from freezegun.api import FrozenDateTimeFactory
@@ -10,10 +10,13 @@ from pytest_homeassistant.components.recorder.common import async_wait_recording
 from sqlalchemy.exc import OperationalError
 
 from custom_components.weatherstation.const import DOMAIN
+from custom_components.weatherstation.coordinator.recorded import history_start
+from custom_components.weatherstation.logic import Source
 from homeassistant.components.recorder import Recorder
 from homeassistant.config_entries import ConfigEntryState
 from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT, STATE_UNKNOWN
 from homeassistant.core import HomeAssistant
+from homeassistant.util import dt as dt_util
 
 pytestmark = pytest.mark.integration
 
@@ -108,3 +111,14 @@ async def test_yesterday_is_read_on_a_monday(
     assert float(_value(hass, "precipitation_yesterday")) == 5
     assert float(_value(hass, "precipitation_today")) == 1
     assert float(_value(hass, "precipitation_this_week")) == 1
+
+
+@pytest.mark.parametrize("day", ["2026-03-29", "2026-10-25", "2026-12-16"])
+async def test_a_day_of_history_is_24_hours_long(hass: HomeAssistant, day: str) -> None:
+    """A clock change makes the day on the calendar shorter or longer, but not the window."""
+    await hass.config.async_set_time_zone("Europe/Berlin")
+    now = dt_util.as_local(datetime.fromisoformat(f"{day}T04:30:00+00:00"))
+    start = history_start(Source.TEMPERATURE, now)
+
+    assert start is not None
+    assert now.timestamp() - start.timestamp() == timedelta(hours=24).total_seconds()

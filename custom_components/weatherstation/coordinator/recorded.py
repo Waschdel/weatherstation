@@ -45,7 +45,7 @@ async def async_recorded_readings(
         LOGGER.warning("Could not read the history of %s, starting without it: %s", entity_id, exception)
         return []
     return [
-        (max(dt_util.as_local(state.last_updated), start), read_source(source, state))
+        (dt_util.as_local(max(state.last_updated, dt_util.as_utc(start))), read_source(source, state))
         for state in states.get(entity_id, [])
     ]
 
@@ -60,7 +60,7 @@ def history_start(source: Source, now: datetime) -> datetime | None:
     """
     match source:
         case Source.TEMPERATURE | Source.PRESSURE:
-            return now - timedelta(hours=24)
+            return dt_util.as_local(dt_util.as_utc(now) - timedelta(hours=24))
         case Source.PRECIPITATION:
             monday = dt_util.start_of_local_day(now.date() - timedelta(days=now.weekday()))
             yesterday = dt_util.start_of_local_day(now.date() - timedelta(days=1))
