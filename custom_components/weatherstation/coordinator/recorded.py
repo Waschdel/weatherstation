@@ -22,17 +22,19 @@ async def async_recorded_readings(
     entity_id: str,
     start: datetime,
     end: datetime,
-) -> list[tuple[datetime, float | None]]:
+) -> list[tuple[datetime, float | None]] | None:
     """
     Read a source sensor's recorded states in the unit the computations expect.
 
     Returns:
         The readings in order, None marking times without a value. Empty when nothing was
-        recorded or the recorder cannot answer.
+        recorded, None when the recorder cannot answer right now.
 
     """
-    if RECORDER_DOMAIN not in hass.config.components or async_migration_in_progress(hass):
+    if RECORDER_DOMAIN not in hass.config.components:
         return []
+    if async_migration_in_progress(hass):
+        return None
     try:
         states = await get_instance(hass).async_add_executor_job(
             history.state_changes_during_period,
@@ -43,7 +45,7 @@ async def async_recorded_readings(
         )
     except SQLAlchemyError as exception:
         LOGGER.warning("Could not read the history of %s, starting without it: %s", entity_id, exception)
-        return []
+        return None
     return [
         (dt_util.as_local(max(state.last_updated, dt_util.as_utc(start))), read_source(source, state))
         for state in states.get(entity_id, [])

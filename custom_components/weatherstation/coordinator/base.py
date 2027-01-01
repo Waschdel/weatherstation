@@ -79,27 +79,42 @@ class WeatherstationDataUpdateCoordinator(DataUpdateCoordinator[WeatherData]):
             ),
         )
         self._store = get_store(hass, config_entry.entry_id)
+        self._unread: set[Source] = set()
         self._save_pending = False
         self._unsubscribe: list[Callable[[], None]] = []
 
     async def _async_setup(self) -> None:
-        """Restore the histories, and take those of new source sensors from Home Assistant's recorder."""
+        """
+        Restore the histories, and take those of new source sensors from Home Assistant's recorder.
+
+        A source whose recorded history could not be read is tried again at the next setup.
+        """
         stored = await self._store.async_load() or {"entity_ids": {}, "histories": {}}
+        known = {
+            source for source, entity_id in self._entity_ids.items() if stored["entity_ids"].get(source) == entity_id
+        }
+        unread = set(stored.get("unread", []))
+        now = dt_util.now()
+        recorded: dict[Source, list[tuple[datetime, float | None]]] = {}
+        for source, entity_id in self._entity_ids.items():
+            start = history_start(source, now)
+            if start is None or (source in known and source not in unread):
+                continue
+            readings = await async_recorded_readings(self.hass, source, entity_id, start, now)
+            if readings is None:
+                self._unread.add(source)
+            elif readings:
+                recorded[source] = readings
         self._station.load(
             {
                 source: history
                 for source, history in stored["histories"].items()
-                if stored["entity_ids"].get(source) == self._entity_ids.get(Source(source))
+                if source in known and source not in recorded
             }
         )
-        now = dt_util.now()
-        for source, entity_id in self._entity_ids.items():
-            start = history_start(source, now)
-            if start is None or stored["entity_ids"].get(source) == entity_id:
-                continue
-            readings = await async_recorded_readings(self.hass, source, entity_id, start, now)
+        for source, readings in recorded.items():
             self._station.replay(source, readings, now)
-            LOGGER.debug("Took over %d recorded states of %s", len(readings), entity_id)
+            LOGGER.debug("Took over %d recorded states of %s", len(readings), self._entity_ids[source])
 
     async def _async_update_data(self) -> WeatherData:
         """
@@ -197,4 +212,8 @@ class WeatherstationDataUpdateCoordinator(DataUpdateCoordinator[WeatherData]):
     @callback
     def _data_to_store(self) -> dict[str, Any]:
         self._save_pending = False
-        return {"entity_ids": dict(self._entity_ids), "histories": self._station.dump()}
+        return {
+            "entity_ids": dict(self._entity_ids),
+            "unread": sorted(self._unread),
+            "histories": self._station.dump(),
+        }

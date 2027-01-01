@@ -122,3 +122,30 @@ async def test_a_day_of_history_is_24_hours_long(hass: HomeAssistant, day: str) 
 
     assert start is not None
     assert now.timestamp() - start.timestamp() == timedelta(hours=24).total_seconds()
+
+
+@pytest.mark.usefixtures("recorded")
+async def test_unreadable_history_is_read_at_a_later_setup(hass: HomeAssistant) -> None:
+    """Until then nothing collected is lost, and afterwards it is not read again."""
+    unreadable = patch(
+        "custom_components.weatherstation.coordinator.recorded.async_migration_in_progress", return_value=True
+    )
+    with unreadable:
+        entry = await _set_up(hass, DATA)
+        hass.states.async_set("sensor.r", "15", {ATTR_UNIT_OF_MEASUREMENT: "mm"})
+        await hass.async_block_till_done()
+        await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+    assert float(_value(hass, "precipitation_today")) == 2
+
+    await async_wait_recording_done(hass)
+    await hass.config_entries.async_reload(entry.entry_id)
+    await hass.async_block_till_done()
+    assert float(_value(hass, "precipitation_today")) == 5
+    assert float(_value(hass, "minimum_temperature_24_h")) == 41
+
+    with patch("custom_components.weatherstation.coordinator.base.async_recorded_readings") as recorded_readings:
+        await hass.config_entries.async_reload(entry.entry_id)
+        await hass.async_block_till_done()
+    recorded_readings.assert_not_called()
+    assert float(_value(hass, "precipitation_today")) == 5
