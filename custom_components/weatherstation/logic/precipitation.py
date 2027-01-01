@@ -4,6 +4,8 @@ from datetime import datetime, timedelta
 from typing import Any
 
 RATE_WINDOW = timedelta(hours=1).total_seconds()
+GLITCH_WINDOW = timedelta(hours=1).total_seconds()
+MAX_PLAUSIBLE_STEP = 10.0
 
 
 class PrecipitationTracker:
@@ -19,6 +21,7 @@ class PrecipitationTracker:
         self._dry_after = dry_after
         self._counter: float | None = None
         self._before_drop: float | None = None
+        self._dropped_at = 0.0
         self._last_seen: float | None = None
         self._interrupted = False
         self._increments: list[tuple[float, float]] = []
@@ -57,7 +60,7 @@ class PrecipitationTracker:
         """Take in a counter reading."""
         self.advance(now)
         time = now.timestamp()
-        amount = self._amount(counter)
+        amount = self._amount(time, counter)
         if amount > 0:
             self.today += amount
             self.this_week += amount
@@ -88,12 +91,14 @@ class PrecipitationTracker:
         """
         return self._last_increase is not None and now.timestamp() - self._last_increase < self._dry_after
 
-    def _amount(self, counter: float) -> float:
+    def _amount(self, time: float, counter: float) -> float:
         """
         Compare a reading with the previous one.
 
         A drop is a restarted counter and counts as no precipitation. When the old level is back in a
-        single step, the drop was a glitch and only the rise above that level counts.
+        single step, the drop was a glitch and only the rise above that level counts. After an hour
+        that takes a step too large for precipitation: a gauge restarted from a low total soon
+        passes its old level for real.
 
         Returns:
             The precipitation since the previous reading in mm.
@@ -106,13 +111,16 @@ class PrecipitationTracker:
         if counter < previous:
             if self._before_drop is None:
                 self._before_drop = previous
+                self._dropped_at = time
             return 0.0
         if counter == previous:
             return 0.0
         before_drop, self._before_drop = self._before_drop, None
-        if before_drop is not None and counter >= before_drop:
+        amount = counter - previous
+        is_glitch = time - self._dropped_at < GLITCH_WINDOW or amount > MAX_PLAUSIBLE_STEP
+        if before_drop is not None and counter >= before_drop and is_glitch:
             return counter - before_drop
-        return counter - previous
+        return amount
 
     def dump(self) -> dict[str, Any]:
         """
@@ -125,6 +133,7 @@ class PrecipitationTracker:
         return {
             "counter": self._counter,
             "before_drop": self._before_drop,
+            "dropped_at": self._dropped_at,
             "last_seen": self._last_seen,
             "increments": list(self._increments),
             "last_increase": self._last_increase,
@@ -139,6 +148,7 @@ class PrecipitationTracker:
         """Restore a state exported by `dump`; the time in between counts as an interruption."""
         self._counter = stored["counter"]
         self._before_drop = stored["before_drop"]
+        self._dropped_at = stored.get("dropped_at", 0.0)
         self._last_seen = stored["last_seen"]
         self._increments = [(time, amount) for time, amount in stored["increments"]]
         self._last_increase = stored["last_increase"]

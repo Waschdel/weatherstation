@@ -125,6 +125,29 @@ def test_short_drop_to_zero_does_not_count_everything_again(precipitation: Preci
     assert precipitation.today == 1
 
 
+def test_gauge_restarted_from_a_low_total() -> None:
+    """Long after the restart, reaching the old level is precipitation and not the end of a glitch."""
+    tracker = PrecipitationTracker(DRY_AFTER)
+    tracker.read(NOON, 0.4)
+    tracker.read(NOON, 0)
+    restored = PrecipitationTracker(DRY_AFTER)
+    restored.load(tracker.dump())
+    later = NOON + timedelta(hours=8)
+    restored.read(later - timedelta(minutes=1), 0)
+    restored.read(later, 0.5)
+
+    assert restored.today == 0.5
+    assert restored.is_active(later)
+
+
+def test_long_drop_to_zero_does_not_count_everything_again(precipitation: PrecipitationTracker) -> None:
+    """Even after hours at zero, a whole total in one step is no precipitation."""
+    precipitation.read(NOON, 0)
+    precipitation.read(NOON + timedelta(hours=5), 100.2)
+
+    assert precipitation.today == pytest.approx(0.2)
+
+
 @pytest.mark.parametrize(("minutes", "rate"), [(30, 5), (90, 0)])
 def test_precipitation_during_an_interruption(precipitation: PrecipitationTracker, minutes: int, rate: float) -> None:
     """It counts for the totals and, if it surely fell within the hour, the rate, but not as active now."""
