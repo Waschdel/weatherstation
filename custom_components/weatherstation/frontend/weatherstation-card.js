@@ -130,11 +130,14 @@ const HPA_PER_UNIT = {
   mmHg: 1.333224,
   inHg: 33.86389,
   psi: 68.94757,
+  atm: 1013.25,
+  "inH₂O": 2.490889,
+  mPa: 0.00001,
 };
 const MM_PER_HOUR_PER_UNIT = { "mm/h": 1, "in/h": 25.4, "mm/d": 1 / 24, "in/d": 25.4 / 24 };
 
-const PRESSURE_DIGITS = { kPa: 1, cbar: 1, bar: 3, inHg: 2, psi: 2 };
-const PRESSURE_CHANGE_DIGITS = { Pa: 0, kPa: 2, cbar: 2, bar: 4, inHg: 2, psi: 2 };
+const PRESSURE_DIGITS = { kPa: 1, cbar: 1, bar: 3, inHg: 2, psi: 2, atm: 3, "inH₂O": 1 };
+const PRESSURE_CHANGE_DIGITS = { mPa: 0, atm: 4, Pa: 0, kPa: 2, cbar: 2, bar: 4, inHg: 2, psi: 2 };
 const PRECIPITATION_DIGITS = { cm: 2, in: 2, "in/h": 2, "in/d": 2 };
 const WIND_SPEED_DIGITS = { "m/s": 1 };
 
@@ -198,6 +201,10 @@ const angleBetween = (a, b) => Math.abs(((((a - b + 180) % 360) + 360) % 360) - 
 const pressureAngle = (hpa) =>
   (Math.min(PRESSURE_MAX, Math.max(PRESSURE_MIN, hpa)) - PRESSURE_MIDDLE) * PRESSURE_DEGREES;
 
+/** Convert a reading, or return null without a value or for a unit that is not in the table. */
+const toKnownUnit = ({ value, unit }, factors) =>
+  value === null || factors[unit] === undefined ? null : value * factors[unit];
+
 const toCelsius = ({ value, unit }) => {
   if (unit === "°F") return ((value - 32) * 5) / 9;
   return unit === "K" ? value - 273.15 : value;
@@ -229,6 +236,9 @@ const textWidth = (text) =>
     if (char === "%") return width + 0.73;
     return width + (/\s/.test(char) ? 0.25 : 0.56);
   }, 0);
+
+/** Shrink the font of a text that would be wider than the space it has. */
+const fontSize = (text, size, space) => Math.min(size, space / textWidth(text)).toFixed(1);
 
 class WeatherstationCard extends LitElement {
   static properties = {
@@ -493,13 +503,17 @@ class WeatherstationCard extends LitElement {
   }
 
   _renderPressure({ pressure, pressure_change: change }) {
-    const factor = HPA_PER_UNIT[pressure.unit] ?? 1;
-    const hpa = pressure.value === null ? null : pressure.value * factor;
+    const factor = HPA_PER_UNIT[pressure.unit];
+    const hpa = toKnownUnit(pressure, HPA_PER_UNIT);
+    const changeHpa = toKnownUnit(change, HPA_PER_UNIT);
     // Rounded like the number shown, so that "−0.5" never reads as steady.
-    const trend =
-      change.value === null ? null : Math.round(change.value * (HPA_PER_UNIT[change.unit] ?? 1) * 10) / 10;
+    const trend = changeHpa === null ? null : Math.round(changeHpa * 10) / 10;
     const digits = PRESSURE_DIGITS[pressure.unit] ?? 0;
-    const scale = (value) => this._number(value / factor, digits);
+    const scale = [
+      [36, 113, PRESSURE_MIN],
+      [63, 36, PRESSURE_MIDDLE],
+      [90, 113, PRESSURE_MAX],
+    ];
 
     const angle = hpa === null ? null : pressureAngle(hpa);
     const arc =
@@ -529,9 +543,13 @@ class WeatherstationCard extends LitElement {
                 ></path>`
           }
           <g class="scale">
-            <text x="36" y="113">${scale(PRESSURE_MIN)}</text>
-            <text x="63" y="36">${scale(PRESSURE_MIDDLE)}</text>
-            <text x="90" y="113">${scale(PRESSURE_MAX)}</text>
+            ${
+              factor &&
+              scale.map(([x, y, value]) => {
+                const text = this._number(value / factor, digits);
+                return svg`<text x=${x} y=${y} style="font-size: ${fontSize(text, 12, 48)}px">${text}</text>`;
+              })
+            }
           </g>
           ${this._renderDialValue(this._number(pressure.value, digits), pressure.unit)}
         </svg>
@@ -562,7 +580,7 @@ class WeatherstationCard extends LitElement {
 
   _renderDialValue(value, unit) {
     return svg`
-      <text class="dial-value" x="63" y="71">${value}</text>
+      <text class="dial-value" x="63" y="71" style="font-size: ${fontSize(value, 34, 84)}px">${value}</text>
       <text class="dial-unit" x="63" y="86">${value === DASH ? "" : unit}</text>
     `;
   }
@@ -574,7 +592,7 @@ class WeatherstationCard extends LitElement {
       yesterday: readings.precipitation_yesterday,
       week: readings.precipitation_week,
     };
-    const intensity = rate.value === null ? null : rate.value * (MM_PER_HOUR_PER_UNIT[rate.unit] ?? 1);
+    const intensity = toKnownUnit(rate, MM_PER_HOUR_PER_UNIT);
     const level = intensity === null || intensity <= 0 ? 0 : intensity < 2.5 ? 1 : intensity < 10 ? 2 : 3;
     const opacity = (from) => (level >= from ? 1 : 0.2);
 

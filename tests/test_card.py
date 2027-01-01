@@ -11,7 +11,10 @@ from custom_components.weatherstation.const import CONF_PRESSURE_CHANGE_HOURS
 from custom_components.weatherstation.sensor import ENTITY_DESCRIPTIONS
 from custom_components.weatherstation.utils.card import CARD_DIRECTORY, CARD_FILE
 from homeassistant.components.frontend import DATA_EXTRA_MODULE_URL
+from homeassistant.components.sensor import DEVICE_CLASS_UNITS, SensorDeviceClass
+from homeassistant.const import UnitOfPressure, UnitOfVolumetricFlux
 from homeassistant.core import HomeAssistant
+from homeassistant.util.unit_conversion import BaseUnitConverter, PressureConverter, SpeedConverter
 
 # The card shows these another way: the direction by name, and single days and the week instead of the total.
 NOT_SHOWN = {"wind_direction_name", "precipitation"}
@@ -56,3 +59,33 @@ async def test_pressure_change_tells_its_period(hass: HomeAssistant, init_integr
     state = hass.states.get("sensor.garden_air_pressure_change")
     assert state is not None
     assert state.attributes["period_hours"] == init_integration.options.get(CONF_PRESSURE_CHANGE_HOURS, 3)
+
+
+@pytest.mark.parametrize(
+    ("table", "converter", "target"),
+    [
+        ("HPA_PER_UNIT", PressureConverter, UnitOfPressure.HPA),
+        ("MM_PER_HOUR_PER_UNIT", SpeedConverter, UnitOfVolumetricFlux.MILLIMETERS_PER_HOUR),
+    ],
+)
+async def test_card_converts_every_unit(
+    hass: HomeAssistant, table: str, converter: type[BaseUnitConverter], target: str
+) -> None:
+    """Each unit Home Assistant offers for the entity has the right factor in the card."""
+    source = await hass.async_add_executor_job((CARD_DIRECTORY / CARD_FILE).read_text, "utf-8")
+    block = re.search(rf"const {table} = \{{(.*?)\}};", source, re.DOTALL)
+    assert block is not None
+    factors = {
+        unit: float(value) / float(divisor or 1)
+        for unit, value, divisor in re.findall(r'"?([\w₂/]+)"?: ([\d.]+)(?: / (\d+))?', block[1])
+    }
+    device_class = (
+        SensorDeviceClass.ATMOSPHERIC_PRESSURE
+        if converter is PressureConverter
+        else SensorDeviceClass.PRECIPITATION_INTENSITY
+    )
+
+    assert factors == {
+        str(unit): pytest.approx(converter.convert(1, unit, target), rel=1e-5)
+        for unit in DEVICE_CLASS_UNITS[device_class]
+    }
