@@ -63,6 +63,9 @@ The integration brings its own card. It shows all values of a weather station an
 On a narrow screen or in a narrow column, the whole card gets smaller; its parts keep their places. A value your
 station does not have is shown as a dash.
 
+Select a value to open the details of its sensor, with its history. In the wind and air pressure columns, the dial opens
+the wind speed and the air pressure, and the text below it the wind direction and the change.
+
 The color of the temperature follows its value, from violet for frost through blue, green and orange to red for heat.
 Turn off **Color the temperature** for a fixed orange; in YAML, this is `colored_temperature: false`.
 

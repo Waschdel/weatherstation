@@ -332,6 +332,7 @@ class WeatherstationCard extends LitElement {
         return [
           key,
           {
+            entityId: state?.entity_id,
             value: Number.isFinite(value) ? value : null,
             unit: state?.attributes.unit_of_measurement ?? "",
             attributes: state?.attributes ?? {},
@@ -385,6 +386,8 @@ class WeatherstationCard extends LitElement {
           <div
             class="content ${this.hass.themes?.darkMode ? "dark" : ""}"
             style=${this._temperatureStyle(readings.temperature)}
+            @click=${this._showDetails}
+            @keydown=${this._handleKey}
           >
             ${this._renderTemperatures(readings)}
             <div class="divider"></div>
@@ -395,6 +398,35 @@ class WeatherstationCard extends LitElement {
         </div>
       </ha-card>
     `;
+  }
+
+  /** Turn each part marked with the value it shows into a button, if there is an entity behind it. */
+  updated() {
+    const readings = this._readings();
+    for (const part of this.renderRoot.querySelectorAll("[data-value]")) {
+      const state = this.hass.states[readings[part.dataset.value].entityId];
+      if (state) {
+        const value = this.hass.formatEntityState?.(state) ?? state.state;
+        part.setAttribute("role", "button");
+        part.setAttribute("tabindex", "0");
+        part.setAttribute("aria-label", `${state.attributes.friendly_name ?? state.entity_id}: ${value}`);
+      } else {
+        ["role", "tabindex", "aria-label"].forEach((name) => part.removeAttribute(name));
+      }
+    }
+  }
+
+  _showDetails(event) {
+    const part = event.target.closest("[data-value]");
+    const entityId = part && this._readings()[part.dataset.value].entityId;
+    if (!entityId) return;
+    this.dispatchEvent(new CustomEvent("hass-more-info", { detail: { entityId }, bubbles: true, composed: true }));
+  }
+
+  _handleKey(event) {
+    if (event.key !== "Enter" && event.key !== " ") return;
+    event.preventDefault();
+    this._showDetails(event);
   }
 
   _renderTemperatures(readings) {
@@ -423,21 +455,23 @@ class WeatherstationCard extends LitElement {
         <div class="stack">
           <div class="label">${this._text("temperature")}</div>
           <div class="current">
-            <div class="temperature ${temperature === DASH ? "muted" : ""}">${temperature}</div>
+            <div class="temperature ${temperature === DASH ? "muted" : ""}" data-value="temperature">${temperature}</div>
             <div class="extremes">
               <div class="period">${this._text("last_24h")}</div>
-              <div class="muted">${this._text("max")}</div>
-              <div class="end">${max}</div>
-              <div class="muted">${this._text("min")}</div>
-              <div class="end">${min}</div>
+              <div class="extreme" data-value="temperature_max_24h">
+                <span class="muted">${this._text("max")}</span> <span>${max}</span>
+              </div>
+              <div class="extreme" data-value="temperature_min_24h">
+                <span class="muted">${this._text("min")}</span> <span>${min}</span>
+              </div>
             </div>
           </div>
         </div>
-        <div class="stack">
+        <div class="stack" data-value="apparent_temperature">
           <div class="label">${this._text("apparent_temperature")}</div>
           <div class="value">${apparent}</div>
         </div>
-        <div class="humidity">
+        <div class="humidity" data-value="humidity">
           <svg class="drop" viewBox="0 0 46 60" role="img" aria-label=${this._text("humidity_graphic")}>
             <defs>
               <clipPath id="drop"><path d=${DROP}></path></clipPath>
@@ -473,7 +507,7 @@ class WeatherstationCard extends LitElement {
     return html`
       <div class="column">
         <div class="label">${this._text("wind")}</div>
-        <svg class="dial" viewBox="0 0 126 126" role="img" aria-label=${this._text("wind_graphic")}>
+        <div data-value="wind_speed"><svg class="dial" viewBox="0 0 126 126" role="img" aria-label=${this._text("wind_graphic")}>
           <path class="ticks" d=${WIND_TICKS}></path>
           <g class="letters">
             ${letters.map((letter, index) =>
@@ -491,8 +525,8 @@ class WeatherstationCard extends LitElement {
                 </g>`
           }
           ${this._renderDialValue(this._number(speed.value, WIND_SPEED_DIGITS[speed.unit] ?? 0), speed.unit)}
-        </svg>
-        <div>
+        </svg></div>
+        <div data-value="wind_direction">
           <div class="summary">
             ${degrees === null ? DASH : names[Math.round((((degrees % 360) + 360) % 360) / 45) % 8]}
           </div>
@@ -524,7 +558,7 @@ class WeatherstationCard extends LitElement {
     return html`
       <div class="column">
         <div class="label">${this._text("pressure")}</div>
-        <svg class="dial" viewBox="0 0 126 126" role="img" aria-label=${this._text("pressure_graphic")}>
+        <div data-value="pressure"><svg class="dial" viewBox="0 0 126 126" role="img" aria-label=${this._text("pressure_graphic")}>
           <path class="ticks" d=${PRESSURE_TICKS}></path>
           ${
             arc === null
@@ -552,8 +586,8 @@ class WeatherstationCard extends LitElement {
             }
           </g>
           ${this._renderDialValue(this._number(pressure.value, digits), pressure.unit)}
-        </svg>
-        <div>
+        </svg></div>
+        <div data-value="pressure_change">
           <div class="summary">
             ${
               trend === null
@@ -601,7 +635,8 @@ class WeatherstationCard extends LitElement {
         <div class="label">${this._text("precipitation")}</div>
         <div class="precipitation">
           <div class="amounts">
-            <svg class="cloud" viewBox="5 -4 74 80" role="img" aria-label=${this._text("precipitation_graphic")}>
+            <div class="cloud" data-value="precipitation_rate">
+            <svg viewBox="5 -4 74 80" role="img" aria-label=${this._text("precipitation_graphic")}>
               <path
                 d="M22 40 A14 14 0 0 1 21 12.5 A20 20 0 0 1 58 10 A15.5 15.5 0 0 1 62 40 Z"
                 fill="var(--soft)"
@@ -614,23 +649,23 @@ class WeatherstationCard extends LitElement {
                 <path d="M34 58 L31 66 M51 58 L48 66" opacity=${opacity(2)}></path>
                 <path d="M22 66 L19 74 M41 66 L38 74 M58 66 L55 74" opacity=${opacity(3)}></path>
               </g>
-            </svg>
+            </svg></div>
             <div class="totals">
               ${Object.entries(totals).map(
                 ([key, amount]) =>
-                  html`<div>
+                  html`<div data-value="precipitation_${key}">
                     <div class="total-label">${this._text(key)}</div>
                     <div class="total">${this._amount(amount)}</div>
                   </div>`
               )}
             </div>
           </div>
-          <div class="rate">
+          <div class="rate" data-value="precipitation_rate">
             ${this._number(rate.value, PRECIPITATION_DIGITS[rate.unit] ?? 1)}
             ${rate.value === null ? nothing : html`<span>${rate.unit}</span>`}
           </div>
         </div>
-        <div class="summary">
+        <div class="summary" data-value="precipitation_rate">
           ${intensity === null ? DASH : this._text(["dry", "light", "moderate", "heavy"][level])}
         </div>
       </div>
@@ -669,6 +704,18 @@ class WeatherstationCard extends LitElement {
     svg {
       display: block;
       flex: none;
+    }
+    [data-value][role="button"] {
+      cursor: pointer;
+      border-radius: calc(4 * var(--u));
+      -webkit-tap-highlight-color: transparent;
+    }
+    [data-value]:focus {
+      outline: none;
+    }
+    [data-value]:focus-visible {
+      outline: 2px solid var(--primary-color, var(--water));
+      outline-offset: 2px;
     }
     .divider {
       height: 1px;
@@ -714,19 +761,17 @@ class WeatherstationCard extends LitElement {
       color: var(--mute);
     }
     .extremes {
-      display: grid;
-      grid-template-columns: auto auto;
-      column-gap: calc(6 * var(--s));
       font-size: calc(14 * var(--s));
       line-height: calc(18 * var(--s));
     }
+    .extreme {
+      display: flex;
+      justify-content: space-between;
+      gap: calc(6 * var(--s));
+    }
     .period {
-      grid-column: 1 / -1;
       font-size: calc(12 * var(--s));
       color: var(--mute);
-    }
-    .end {
-      text-align: right;
     }
     .value {
       font-size: calc(32 * var(--s));
@@ -812,6 +857,10 @@ class WeatherstationCard extends LitElement {
       min-width: 0;
       width: calc(74 * var(--u));
       height: calc(80 * var(--u));
+    }
+    .cloud svg {
+      width: 100%;
+      height: 100%;
     }
     .totals {
       flex: none;
