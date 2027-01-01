@@ -1,19 +1,30 @@
-"""Shared fixtures for the ha_integration_domain tests."""
+"""Shared fixtures for the weatherstation tests."""
 
 from collections.abc import Generator
 import logging
-from typing import Any
-from unittest.mock import AsyncMock, patch
 
 import pytest
 from pytest_homeassistant.common import MockConfigEntry
 
-from custom_components.ha_integration_domain.const import DOMAIN
-from homeassistant.const import CONF_PASSWORD, CONF_USERNAME
+from custom_components.weatherstation.const import DOMAIN
+from custom_components.weatherstation.logic import Source
+from homeassistant.const import ATTR_UNIT_OF_MEASUREMENT
 from homeassistant.core import HomeAssistant
 
-# The response the demo endpoint returns; the client turns it into the device payload.
-API_RESPONSE: dict[str, Any] = {"userId": 1, "id": 1, "title": "demo", "body": "demo"}
+SOURCES = {source.value: f"sensor.source_{source}" for source in Source}
+SOURCE_STATES = {
+    "temperature": ("20", "°C"),
+    "humidity": ("50", "%"),
+    "pressure": ("1013", "hPa"),
+    "precipitation": ("100", "mm"),
+    "wind_speed": ("7.2", "km/h"),
+    "wind_direction": ("45", "°"),
+}
+
+
+def pytest_configure(config: pytest.Config) -> None:
+    """Tolerate an aiohttp warning of Home Assistant's own http component, which the card depends on."""
+    config.addinivalue_line("filterwarnings", "ignore::aiohttp.web_exceptions.NotAppKeyWarning")
 
 
 @pytest.fixture(autouse=True)
@@ -31,24 +42,19 @@ def fail_on_deprecation_report(caplog: pytest.LogCaptureFixture) -> Generator[No
 
 
 @pytest.fixture
-def mock_api() -> Generator[AsyncMock]:
-    """Replace the client's HTTP layer, keeping its payload logic under test."""
-    with patch(
-        "custom_components.ha_integration_domain.api.client.IntegrationBlueprintApiClient._api_wrapper",
-        new_callable=AsyncMock,
-        return_value=API_RESPONSE,
-    ) as api_wrapper:
-        yield api_wrapper
+def source_states(hass: HomeAssistant) -> None:
+    """Provide one source sensor per measurement."""
+    for source, (value, unit) in SOURCE_STATES.items():
+        hass.states.async_set(SOURCES[source], value, {ATTR_UNIT_OF_MEASUREMENT: unit})
 
 
 @pytest.fixture
 def config_entry(request: pytest.FixtureRequest) -> MockConfigEntry:
-    """Return a config entry for this integration; parametrize it indirectly to set its options."""
+    """Return a config entry using every source; parametrize it indirectly to set its options."""
     return MockConfigEntry(
         domain=DOMAIN,
-        title="demo",
-        unique_id="demo",
-        data={CONF_USERNAME: "demo", CONF_PASSWORD: "secret"},
+        title="Garden",
+        data=SOURCES,
         options=getattr(request, "param", {}),
     )
 
@@ -56,7 +62,7 @@ def config_entry(request: pytest.FixtureRequest) -> MockConfigEntry:
 @pytest.fixture
 async def init_integration(
     hass: HomeAssistant,
-    mock_api: AsyncMock,
+    source_states: None,
     config_entry: MockConfigEntry,
 ) -> MockConfigEntry:
     """

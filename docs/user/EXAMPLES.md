@@ -1,159 +1,94 @@
 # Examples
 
-This page provides ready-to-use examples for automations, dashboards, and blueprints
-with the Integration Blueprint custom integration.
+The entity IDs belong to a station named "Garden" in an English Home Assistant. Replace them with your own.
 
-Replace entity IDs like `sensor.device_name_*` with your actual entity IDs after
-setting up the integration.
-
-## Automations
-
-### Notify when a sensor exceeds a threshold
+## Close the roof window when it starts to rain
 
 ```yaml
 automation:
-  - alias: "Alert when sensor is high"
-    trigger:
-      - trigger: numeric_state
-        entity_id: sensor.device_name_air_quality
-        above: 100
-    action:
-      - action: notify.notify
-        data:
-          title: "Air quality alert"
-          message: "Sensor value exceeded 100!"
-```
-
-### Turn on a switch when connectivity is lost
-
-```yaml
-automation:
-  - alias: "React to connectivity loss"
-    trigger:
+  - alias: "Close the roof window in the rain"
+    triggers:
       - trigger: state
-        entity_id: binary_sensor.device_name_connectivity
-        to: "off"
-        for:
-          minutes: 5
-    action:
-      - action: switch.turn_off
+        entity_id: binary_sensor.garden_rain
+        to: "on"
+    actions:
+      - action: cover.close_cover
         target:
-          entity_id: switch.device_name_switch
+          entity_id: cover.roof_window
 ```
 
-### Call a service action on schedule
+## Warn when the air pressure falls quickly
 
 ```yaml
 automation:
-  - alias: "Refresh the data every morning"
-    trigger:
-      - trigger: time
-        at: "03:00:00"
-    action:
-      - action: ha_integration_domain.refresh_data
+  - alias: "Warn about falling air pressure"
+    triggers:
+      - trigger: numeric_state
+        entity_id: sensor.garden_air_pressure_change
+        below: -3
+    actions:
+      - action: notify.send_message
+        target:
+          entity_id: notify.my_phone
         data:
-          config_entry_id: 01JG3T2Q6Z9K4V8P0N5R7X2M1A
+          message: "The air pressure is falling quickly, the weather may turn."
 ```
 
-### Use a blueprint for threshold alerts
-
-Save this as a blueprint file and import it in Home Assistant:
+## Water the garden only after a dry day
 
 ```yaml
-blueprint:
-  name: Integration Blueprint — Threshold Alert
-  description: Send a notification when a sensor exceeds a configurable threshold.
-  domain: automation
-  input:
-    sensor_entity:
-      name: Sensor
-      selector:
-        entity:
-          domain: sensor
-          integration: ha_integration_domain
-    threshold:
-      name: Threshold value
-      selector:
-        number:
-          min: 0
-          max: 1000
-    notify_target:
-      name: Notification service
-      default: notify.notify
-      selector:
-        text:
-
-trigger:
-  - trigger: numeric_state
-    entity_id: !input sensor_entity
-    above: !input threshold
-
-action:
-  - action: !input notify_target
-    data:
-      message: >-
-        {{ state_attr(trigger.entity_id, 'friendly_name') }}
-        exceeded {{ threshold }} (current value: {{ trigger.to_state.state }}).
+automation:
+  - alias: "Water the garden in the evening"
+    triggers:
+      - trigger: time
+        at: "20:00:00"
+    conditions:
+      - condition: numeric_state
+        entity_id: sensor.garden_precipitation_today
+        below: 2
+    actions:
+      - action: switch.turn_on
+        target:
+          entity_id: switch.sprinkler
 ```
 
-## Dashboard Cards
+## Dashboard card
 
-### Sensor value card
+The integration brings its own card. It shows all values of a weather station and needs no dashboard resource.
+
+1. Edit your dashboard and select **Add card**
+2. Choose "Weather station"
+3. Select your weather station
+
+On a narrow screen or in a narrow column, the whole card gets smaller; its parts keep their places. A value your
+station does not have is shown as a dash.
+
+Select a value to open the details of its sensor, with its history. In the wind and air pressure columns, the dial opens
+the wind speed and the air pressure, and the text below it the wind direction and the change.
+
+The color of the temperature follows its value, from violet for frost through blue, green and orange to red for heat.
+Turn off **Color the temperature** for a fixed orange; in YAML, this is `colored_temperature: false`.
+
+Under **Use other entities** you can replace single values. In YAML, this looks as follows; `device` is filled in when
+you select the station in the editor:
 
 ```yaml
-type: sensor
-entity: sensor.device_name_air_quality
-name: Air Quality
-graph: line
-```
-
-### Device summary — entities card
-
-```yaml
-type: entities
-title: My Device
+type: custom:weatherstation-card
+device: 0123456789abcdef0123456789abcdef
 entities:
-  - entity: sensor.device_name_air_quality
-    name: Air Quality
-  - entity: binary_sensor.device_name_connectivity
-    name: Connected
-  - entity: binary_sensor.device_name_filter
-    name: Filter Status
-  - entity: switch.device_name_switch
-    name: Power
-  - entity: select.device_name_fan_speed
-    name: Fan Speed
-  - entity: number.device_name_threshold
-    name: Threshold
+  temperature: sensor.balcony_temperature
 ```
 
-### Status badge — multiple entities
+Possible entries are `temperature`, `apparent_temperature`, `temperature_max_24h`, `temperature_min_24h`, `humidity`,
+`pressure`, `pressure_change`, `wind_speed`, `wind_direction`, `precipitation_rate`, `precipitation_today`,
+`precipitation_yesterday` and `precipitation_week`.
 
-```yaml
-type: glance
-title: Device Status
-entities:
-  - entity: binary_sensor.device_name_connectivity
-    name: Online
-  - entity: sensor.device_name_air_quality
-    name: Air Quality
-  - entity: binary_sensor.device_name_filter
-    name: Filter
-show_state: true
-```
+A theme can change the colors with `weatherstation-card-warm-color`, `weatherstation-card-water-color` and
+`weatherstation-card-soft-color`. The first one replaces the changing color of the temperature.
 
-### History graph
+If the card is missing after an update, restart Home Assistant and reload the page.
 
-```yaml
-type: history-graph
-title: Air Quality (last 24 h)
-entities:
-  - entity: sensor.device_name_air_quality
-hours_to_show: 24
-```
+## Related documentation
 
-## Related Documentation
-
-- [Configuration Reference](./CONFIGURATION.md) - All configuration options
-- [Getting Started](./GETTING_STARTED.md) - Installation and initial setup
-- [GitHub Issues](https://github.com/jpawlowski/ha-integration-blueprint/issues) - Report problems
+- [Configuration reference](./CONFIGURATION.md)
+- [Getting started](./GETTING_STARTED.md)

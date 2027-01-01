@@ -1,0 +1,166 @@
+{
+  "config": {
+    "step": {
+      "user": {
+        "title": "Wetterstation einrichten",
+        "description": "Wähle die Sensoren aus, aus denen deine Wetterstation besteht. Lass weg, was du nicht hast; Werte, die darauf angewiesen sind, werden dann nicht erstellt.",
+        "data": {
+          "name": "Name",
+          "temperature": "Temperatur",
+          "humidity": "Luftfeuchtigkeit",
+          "pressure": "Luftdruck",
+          "precipitation": "Niederschlag",
+          "wind_speed": "Windgeschwindigkeit",
+          "wind_direction": "Windrichtung",
+          "pressure_change_hours": "Zeitraum für die Luftdruckänderung",
+          "dry_after_minutes": "Trocken nach"
+        },
+        "data_description": {
+          "name": "Der Name des Wetterstation-Geräts.",
+          "temperature": "Für die Temperatur, ihr Minimum und Maximum der letzten 24 Stunden und die gefühlte Temperatur.",
+          "humidity": "Relative Luftfeuchtigkeit in Prozent, für die gefühlte Temperatur.",
+          "pressure": "Für den Luftdruck und seine Änderung.",
+          "precipitation": "Ein Regenmesser, dessen Wert stetig steigt. Für alle Regenwerte.",
+          "wind_speed": "Für die Windgeschwindigkeit und die gefühlte Temperatur.",
+          "wind_direction": "Richtung in Grad, wird auch als Himmelsrichtung angezeigt.",
+          "pressure_change_hours": "Die Luftdruckänderung vergleicht den aktuellen Wert mit dem Wert vor so vielen Stunden.",
+          "dry_after_minutes": "Der Regen gilt als beendet, wenn der Regenmesser so lange nicht gestiegen ist. Eine kurze Zeit erkennt das Ende früher, lässt den Sensor bei leichtem Regen aber hin und her springen."
+        }
+      },
+      "reconfigure": {
+        "title": "Sensoren ändern",
+        "description": "Wähle die Sensoren aus, aus denen {name} besteht. Wenn du einen Sensor ersetzt, werden seine Werte aus dem aufgezeichneten Verlauf des neuen Sensors berechnet.",
+        "data": {
+          "temperature": "Temperatur",
+          "humidity": "Luftfeuchtigkeit",
+          "pressure": "Luftdruck",
+          "precipitation": "Niederschlag",
+          "wind_speed": "Windgeschwindigkeit",
+          "wind_direction": "Windrichtung"
+        },
+        "data_description": {
+          "temperature": "Für die Temperatur, ihr Minimum und Maximum der letzten 24 Stunden und die gefühlte Temperatur.",
+          "humidity": "Relative Luftfeuchtigkeit in Prozent, für die gefühlte Temperatur.",
+          "pressure": "Für den Luftdruck und seine Änderung.",
+          "precipitation": "Ein Regenmesser, dessen Wert stetig steigt. Für alle Regenwerte.",
+          "wind_speed": "Für die Windgeschwindigkeit und die gefühlte Temperatur.",
+          "wind_direction": "Richtung in Grad, wird auch als Himmelsrichtung angezeigt."
+        }
+      },
+      "units": {
+        "title": "Einheiten auswählen",
+        "description": "Wähle die Einheiten, in denen deine Wetterstation ihre Werte anzeigt. Sie werden aus den Einheiten deiner Sensoren umgerechnet.",
+        "data": {
+          "temperature_unit": "Einheit der Temperatur",
+          "pressure_unit": "Einheit des Luftdrucks",
+          "precipitation_unit": "Einheit des Niederschlags",
+          "wind_speed_unit": "Einheit der Windgeschwindigkeit"
+        },
+        "data_description": {
+          "temperature_unit": "Gilt auch für die gefühlte, die minimale und die maximale Temperatur.",
+          "pressure_unit": "Gilt auch für die Luftdruckänderung.",
+          "precipitation_unit": "Gilt auch für heute, gestern und diese Woche. Die Rate wird bei Zoll in in/h angezeigt, sonst in mm/h.",
+          "wind_speed_unit": "Beaufort zeigt ganze Windstärken."
+        }
+      }
+    },
+    "error": {
+      "no_sources": "Wähle mindestens einen Sensor aus.",
+      "not_numeric": "Dieser Sensor meldet keine Zahl.",
+      "unsupported_unit": "Dieser Sensor meldet eine Einheit, die nicht umgerechnet werden kann."
+    },
+    "abort": {
+      "already_configured": "Eine Wetterstation mit genau diesen Sensoren gibt es bereits.",
+      "reconfigure_successful": "Die Wetterstation wurde geändert."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Optionen der Wetterstation",
+        "data": {
+          "pressure_change_hours": "Zeitraum für die Luftdruckänderung",
+          "dry_after_minutes": "Trocken nach",
+          "temperature_unit": "Einheit der Temperatur",
+          "pressure_unit": "Einheit des Luftdrucks",
+          "precipitation_unit": "Einheit des Niederschlags",
+          "wind_speed_unit": "Einheit der Windgeschwindigkeit"
+        },
+        "data_description": {
+          "pressure_change_hours": "Die Luftdruckänderung vergleicht den aktuellen Wert mit dem Wert vor so vielen Stunden.",
+          "dry_after_minutes": "Der Regen gilt als beendet, wenn der Regenmesser so lange nicht gestiegen ist. Eine kurze Zeit erkennt das Ende früher, lässt den Sensor bei leichtem Regen aber hin und her springen.",
+          "temperature_unit": "Gilt auch für die gefühlte, die minimale und die maximale Temperatur.",
+          "pressure_unit": "Gilt auch für die Luftdruckänderung.",
+          "precipitation_unit": "Gilt auch für heute, gestern und diese Woche. Die Rate wird bei Zoll in in/h angezeigt, sonst in mm/h.",
+          "wind_speed_unit": "Beaufort zeigt ganze Windstärken."
+        }
+      }
+    }
+  },
+  "entity": {
+    "binary_sensor": {
+      "precipitation_active": {
+        "name": "Regen",
+        "state": {
+          "off": "Trocken",
+          "on": "Regen"
+        }
+      }
+    },
+    "sensor": {
+      "apparent_temperature": {
+        "name": "Gefühlte Temperatur"
+      },
+      "precipitation": {
+        "name": "Niederschlag gesamt"
+      },
+      "precipitation_rate": {
+        "name": "Niederschlagsrate"
+      },
+      "precipitation_today": {
+        "name": "Niederschlag heute"
+      },
+      "precipitation_yesterday": {
+        "name": "Niederschlag gestern"
+      },
+      "precipitation_week": {
+        "name": "Niederschlag diese Woche"
+      },
+      "pressure_change": {
+        "name": "Luftdruckänderung",
+        "state_attributes": {
+          "period_hours": {
+            "name": "Zeitraum (Stunden)"
+          }
+        }
+      },
+      "temperature_max_24h": {
+        "name": "Maximaltemperatur (24 h)"
+      },
+      "temperature_min_24h": {
+        "name": "Minimaltemperatur (24 h)"
+      },
+      "wind_direction_name": {
+        "name": "Himmelsrichtung des Winds",
+        "state": {
+          "n": "N",
+          "nne": "NNO",
+          "ne": "NO",
+          "ene": "ONO",
+          "e": "O",
+          "ese": "OSO",
+          "se": "SO",
+          "sse": "SSO",
+          "s": "S",
+          "ssw": "SSW",
+          "sw": "SW",
+          "wsw": "WSW",
+          "w": "W",
+          "wnw": "WNW",
+          "nw": "NW",
+          "nnw": "NNW"
+        }
+      }
+    }
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "entity": {
+    "binary_sensor": {
+      "precipitation_active": {
+        "default": "mdi:weather-cloudy",
+        "state": {
+          "on": "mdi:weather-rainy"
+        }
+      }
+    },
+    "sensor": {
+      "precipitation_rate": {
+        "default": "mdi:weather-pouring"
+      },
+      "temperature_max_24h": {
+        "default": "mdi:thermometer-chevron-up"
+      },
+      "temperature_min_24h": {
+        "default": "mdi:thermometer-chevron-down"
+      },
+      "wind_direction_name": {
+        "default": "mdi:compass-outline"
+      }
+    }
+  }
+}

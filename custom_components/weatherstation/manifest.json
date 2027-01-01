@@ -1,0 +1,21 @@
+{
+  "domain": "weatherstation",
+  "name": "Weatherstation",
+  "after_dependencies": [
+    "recorder"
+  ],
+  "codeowners": [
+    "@Waschdel"
+  ],
+  "config_flow": true,
+  "dependencies": [
+    "frontend",
+    "http"
+  ],
+  "documentation": "https://github.com/Waschdel/weatherstation",
+  "integration_type": "device",
+  "iot_class": "calculated",
+  "issue_tracker": "https://github.com/Waschdel/weatherstation/issues",
+  "requirements": [],
+  "version": "0.1.0"
+}

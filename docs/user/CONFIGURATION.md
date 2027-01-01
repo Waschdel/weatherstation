@@ -1,236 +1,76 @@
 # Configuration Reference
 
-This document describes all configuration options and settings available in the Integration Blueprint custom integration.
+## Sensors
 
-## Integration Configuration
+Selected during setup, and changed later with **Reconfigure**. Each is optional, but at least one is required.
 
-### Initial Setup Options
+| Field          | Accepted units                           | Notes                                                    |
+| -------------- | ---------------------------------------- | -------------------------------------------------------- |
+| Temperature    | °C, °F, K                                |                                                          |
+| Humidity       | %                                        | Relative humidity                                        |
+| Air pressure   | Every pressure unit Home Assistant knows |                                                          |
+| Precipitation  | mm, cm, in                               | A rain gauge whose value only ever increases, not a rate |
+| Wind speed     | Every speed unit Home Assistant knows    |                                                          |
+| Wind direction | °                                        | The unit may be missing                                  |
 
-These options are configured during initial setup via the Home Assistant UI.
+When a sensor is added or replaced, its values are computed from the history Home Assistant recorded for it: the last
+24 hours, and for precipitation also the current week. A sensor whose entity ID changes is
+followed automatically.
 
-#### Connection Settings
+## Options
 
-| Option      | Type    | Required | Default | Description                                  |
-| ----------- | ------- | -------- | ------- | -------------------------------------------- |
-| **Host**    | string  | Yes      | -       | Hostname or IP address of the device/service |
-| **Port**    | integer | No       | 8080    | Connection port                              |
-| **API Key** | string  | Yes\*    | -       | Authentication key or token                  |
-| **Use SSL** | boolean | No       | false   | Enable HTTPS connection                      |
+Entered during setup, and changed later with **Configure**.
 
-\*Required if the device/service requires authentication.
+| Option                         | Default    | Range    | Effect                                                         |
+| ------------------------------ | ---------- | -------- | -------------------------------------------------------------- |
+| Period for the pressure change | 3 hours    | 1 to 24  | The current value is compared with the one this many hours ago |
+| Dry after                      | 15 minutes | 1 to 180 | Rain is over when the rain gauge has not risen for this long   |
 
-#### Update Settings
+A short time for **Dry after** detects the end of the rain sooner, but makes the sensor switch back and forth in light
+rain. A gauge that counts 0.25 mm per step takes this long between two steps:
 
-| Option   | Type   | Required | Default  | Description                                |
-| -------- | ------ | -------- | -------- | ------------------------------------------ |
-| **Name** | string | No       | "Device" | Friendly name for the integration instance |
+| Rain     | Time between two steps |
+| -------- | ---------------------- |
+| 5 mm/h   | 3 minutes              |
+| 1 mm/h   | 15 minutes             |
+| 0.5 mm/h | 30 minutes             |
 
-### Options Flow (Reconfiguration)
+## Units
 
-After initial setup, you can modify settings:
+Selected after the sensors, and changed later with **Configure**. The unit of your sensor is preselected.
 
-1. Go to **Settings** → **Devices & Services**
-2. Find "Integration Blueprint"
-3. Click **Configure**
-4. Modify settings
-5. Click **Submit**
+| Quantity      | Units                                | Also applies to                                                                |
+| ------------- | ------------------------------------ | ------------------------------------------------------------------------------ |
+| Temperature   | °C, °F, K                            | Apparent, minimum and maximum temperature                                      |
+| Air pressure  | hPa, mbar, kPa, bar, mmHg, inHg, psi | Air pressure change                                                            |
+| Precipitation | mm, cm, in                           | Today, yesterday and this week; the rate is in in/h for inches, otherwise mm/h |
+| Wind speed    | m/s, km/h, mph, kn, ft/s, Beaufort   |                                                                                |
 
-**Available options:**
+A unit you set on a single entity in its settings takes precedence for that entity.
 
-- Filter replacement threshold: the remaining filter life, in percent, below which the filter replacement warning turns on
-- Name/identifier
-- Connection timeout
-- Additional features (device-specific)
+## Computed values
 
-## Entity Configuration
+| Entity                                       | Needs                             | Without a current reading |
+| -------------------------------------------- | --------------------------------- | ------------------------- |
+| Apparent temperature                         | Temperature, humidity, wind speed | Unknown                   |
+| Minimum and maximum temperature (24 h)       | Temperature                       | Keep what was collected   |
+| Air pressure change                          | Air pressure                      | Unknown                   |
+| Precipitation rate                           | Precipitation                     | Unknown                   |
+| Precipitation today, yesterday and this week | Precipitation                     | Keep what was collected   |
+| Rain                                         | Precipitation                     | Unknown                   |
+| Wind compass point                           | Wind direction                    | Unknown                   |
 
-### Entity Customization
+Precipitation yesterday is also unknown until the station has seen the day before, or finds it in Home Assistant's
+recorded history when it is created.
 
-Customize entities via the UI or `configuration.yaml`:
+Values update when a sensor changes, and once a minute. The day and the week begin at midnight in Home Assistant's
+time zone, the week on Monday.
 
-#### Via Home Assistant UI
+## Several weather stations
 
-1. Go to **Settings** → **Devices & Services** → **Entities**
-2. Find and click the entity
-3. Click the settings icon
-4. Modify:
-   - Entity ID
-   - Name
-   - Icon
-   - Device class (for applicable entities)
-   - Area assignment
+Add the integration again for each station. Two stations cannot use exactly the same sensors.
 
-#### Via configuration.yaml
+## Related documentation
 
-```yaml
-homeassistant:
-  customize:
-    sensor.device_name_sensor:
-      friendly_name: "Custom Sensor Name"
-      icon: mdi:custom-icon
-      unit_of_measurement: "units"
-```
-
-### Disabling Entities
-
-If you don't need certain entities:
-
-1. Go to **Settings** → **Devices & Services** → **Entities**
-2. Find the entity
-3. Click it, then click **Settings** icon
-4. Toggle **Enable entity** off
-
-Disabled entities won't update or consume resources.
-
-## Actions
-
-The integration provides the following actions:
-
-### `ha_integration_domain.refresh_data`
-
-Fetch the current device state immediately instead of waiting for the next poll.
-
-**Action data:**
-
-| Parameter         | Type   | Required | Description                        |
-| ----------------- | ------ | -------- | ---------------------------------- |
-| `config_entry_id` | string | Yes      | The configuration entry to refresh |
-
-The action returns `refreshed_at`, `success` and `value_count`, so an automation can react to
-whether the refresh actually produced data.
-
-**Example:**
-
-```yaml
-action: ha_integration_domain.refresh_data
-data:
-  config_entry_id: 01JG3T2Q6Z9K4V8P0N5R7X2M1A
-```
-
-### Using actions in automations
-
-```yaml
-automation:
-  - alias: "Refresh at sunset"
-    trigger:
-      - trigger: sun
-        event: sunset
-    action:
-      - action: ha_integration_domain.refresh_data
-        data:
-          config_entry_id: 01JG3T2Q6Z9K4V8P0N5R7X2M1A
-```
-
-## Advanced Configuration
-
-### Multiple Instances
-
-You can add multiple instances of this integration for different devices:
-
-1. Go to **Settings** → **Devices & Services**
-2. Click **+ Add Integration**
-3. Search for "Integration Blueprint"
-4. Configure with different connection details
-
-Each instance creates separate entities with unique entity IDs.
-
-### Network Configuration
-
-If the device is on a different network or behind a firewall:
-
-- Ensure ports are open (default: 8080)
-- Configure port forwarding if needed
-- Consider VPN for remote access
-- Some devices may require static IP addresses
-
-### Polling Behavior
-
-The integration polls the device at a fixed interval chosen to suit it; the interval is not configurable. To fetch
-the current state sooner, call the `refresh_data` action, or use Home Assistant's
-[polling options](https://www.home-assistant.io/common-tasks/general/#defining-a-custom-polling-interval) to disable
-polling and drive updates from an automation.
-
-## Diagnostic Data
-
-The integration provides diagnostic data for troubleshooting:
-
-1. Go to **Settings** → **Devices & Services**
-2. Find "Integration Blueprint"
-3. Click on the device
-4. Click **Download Diagnostics**
-
-Diagnostic data includes:
-
-- Connection status
-- Last update timestamp
-- API response data
-- Entity states
-- Error history
-
-**Privacy note:** Diagnostic data may contain sensitive information. Review before sharing.
-
-## Blueprints
-
-The integration works with Home Assistant Blueprints for reusable automations:
-
-### Example Blueprint
-
-```yaml
-blueprint:
-  name: Integration Blueprint Alert
-  description: Send notification when sensor exceeds threshold
-  domain: automation
-  input:
-    sensor_entity:
-      name: Sensor
-      selector:
-        entity:
-          domain: sensor
-          integration: ha_integration_domain
-    threshold:
-      name: Threshold
-      selector:
-        number:
-          min: 0
-          max: 100
-
-trigger:
-  - trigger: numeric_state
-    entity_id: !input sensor_entity
-    above: !input threshold
-
-action:
-  - action: notify.notify
-    data:
-      message: "Sensor exceeded threshold!"
-```
-
-## Configuration Examples
-
-See [EXAMPLES.md](./EXAMPLES.md) for complete automation and dashboard examples.
-
-## Troubleshooting Configuration
-
-### Config Entry Fails to Load
-
-If the integration fails to load after configuration:
-
-1. Check Home Assistant logs for errors
-2. Verify connection details are correct
-3. Test connectivity from Home Assistant to the device
-4. Try removing and re-adding the integration
-
-### Options Don't Save
-
-If configuration changes aren't persisted:
-
-1. Check for validation errors in the UI
-2. Ensure values are within allowed ranges
-3. Review logs for detailed error messages
-4. Try restarting Home Assistant
-
-## Related Documentation
-
-- [Getting Started](./GETTING_STARTED.md) - Installation and initial setup
-- [Examples](./EXAMPLES.md) - Automation and dashboard examples
-- [GitHub Issues](https://github.com/jpawlowski/ha-integration-blueprint/issues) - Report problems
+- [Getting started](./GETTING_STARTED.md)
+- [Examples](./EXAMPLES.md)
